@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Vehicle } from "@/interfaces/vehicle.interface";
 import { buildVehicleDetailSeo } from "@/lib/seo/build-vehicle-detail-seo";
+import { createNumberFormatter, formatNumber } from "@/lib/format/number";
 
 vi.mock("@/constants", () => ({
   FRONTEND_URL: "https://wiauto.test",
@@ -12,7 +13,7 @@ vi.mock("@/lib/utils", () => ({
 }));
 
 const formatEur = (price: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
@@ -85,7 +86,7 @@ describe("buildVehicleDetailSeo", () => {
     );
     expect(String(seo.metadata.title).length).toBeLessThanOrEqual(60);
     expect(seo.metadata.description).toBe(
-      `Volkswagen Golf 1.6 TDI del 2020 en venta en WiAuto, Madrid. Berlina diésel, 115 CV, cambio manual y ${Number(42000).toLocaleString("es-ES")} km. Precio: ${price}.`,
+      `Volkswagen Golf 1.6 TDI del 2020 en venta en WiAuto, Madrid. Berlina diésel, 115 CV, cambio manual y ${formatNumber(Number(42000))} km. Precio: ${price}.`,
     );
     expect(String(seo.metadata.description).length).toBeLessThanOrEqual(160);
     expect(seo.metadata.description).not.toContain("...");

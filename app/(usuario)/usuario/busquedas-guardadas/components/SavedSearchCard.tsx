@@ -15,6 +15,7 @@ import { DeleteSavedSearchDialog } from "./DeleteSavedSearchDialog";
 import { SavedSearchAlertDialog } from "./SavedSearchAlertDialog";
 import { buildSavedSearchEditHref } from "../utils/alert-filters.utils";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatNumber } from "@/lib/format/number";
 
 const channelLabels = {
   email: "Correo",
@@ -43,7 +44,7 @@ function getFilterSummary(alert: Alert): string[] {
     .filter((value): value is string => Boolean(value));
 
   if (typeof filters.until_price === "number") {
-    values.push(`Hasta ${filters.until_price.toLocaleString("es-ES")} €`);
+    values.push(`Hasta ${formatNumber(filters.until_price)} €`);
   }
 
   if (

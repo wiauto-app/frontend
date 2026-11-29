@@ -13,6 +13,7 @@ import type {
   DiscoveryCatalogItem,
   QuickLink,
 } from "./types";
+import { formatNumber } from "@/lib/format/number";
 const sortByVehicleCount = (
   items: HeroCatalogFacetItem[],
 ): HeroCatalogFacetItem[] =>
@@ -27,7 +28,7 @@ export const buildVehicleDiscoverySections = (
   makes: HeroCatalogFacetItem[],
 ): DiscoveryAccordionSection[] => {
   const pricePills = HERO_PRICE_UNTIL_OPTIONS.map((untilPrice) => ({
-    label: `Hasta ${untilPrice.toLocaleString("es-ES")} €`,
+    label: `Hasta ${formatNumber(untilPrice)} €`,
     href: buildVehicleListingHref({ until_price: untilPrice }),
   }));
 

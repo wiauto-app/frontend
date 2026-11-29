@@ -4,6 +4,7 @@ import {
   formatPrice,
   getConditionLabel,
 } from "@/app/(public)/vehiculos/utils";
+import { formatNumber } from "@/lib/format/number";
 
 export type ActiveFilterChip = {
   key: string;
@@ -125,10 +126,10 @@ const build_applied_chips = (
   if (applied.since_mileage != null || applied.until_mileage != null) {
     const parts: string[] = [];
     if (applied.since_mileage != null) {
-      parts.push(`desde ${applied.since_mileage.toLocaleString("es-ES")} km`);
+      parts.push(`desde ${formatNumber(applied.since_mileage)} km`);
     }
     if (applied.until_mileage != null) {
-      parts.push(`hasta ${applied.until_mileage.toLocaleString("es-ES")} km`);
+      parts.push(`hasta ${formatNumber(applied.until_mileage)} km`);
     }
     chips.push({
       key: "mileage-range",

@@ -25,9 +25,10 @@ import BillTable from "./billTable";
 import PlanesGrid from "./planesGrid";
 import { Card, CardContent } from "@/components/ui/card";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { createNumberFormatter } from "@/lib/format/number";
 
 const formatEuros = (amount_cents: number) =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
   }).format(amount_cents / 100);

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { VehicleFinancingOfferSummary } from "@/interfaces/financing.interface";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface VehicleFinancingFromProps {
   offer: VehicleFinancingOfferSummary | null | undefined;
@@ -9,7 +10,7 @@ interface VehicleFinancingFromProps {
 }
 
 const formatMonthlyFrom = (monthly: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,

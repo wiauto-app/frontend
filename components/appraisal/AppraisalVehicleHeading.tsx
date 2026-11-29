@@ -4,6 +4,7 @@ import type {
   AppraisalEstimate,
   AppraisalVehicleSummary,
 } from "@/services/appraisal/types/appraisal.types";
+import { formatNumber } from "@/lib/format/number";
 
 /** Título del vehículo, datos clave y rango estimado, para tarjetas de tasaciones. */
 export const AppraisalVehicleHeading = ({
@@ -19,7 +20,7 @@ export const AppraisalVehicleHeading = ({
       <p className="text-sm text-slate-500">{vehicle.version_name}</p>
     ) : null}
     <p className="text-sm text-slate-600">
-      {vehicle.mileage.toLocaleString("es-ES")} km ·{" "}
+      {formatNumber(vehicle.mileage)} km ·{" "}
       {TRANSMISSION_LABEL[vehicle.transmission_type]}
       {vehicle.fuel_type_name ? ` · ${vehicle.fuel_type_name}` : ""}
     </p>

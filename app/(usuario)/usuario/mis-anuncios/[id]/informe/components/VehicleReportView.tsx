@@ -6,20 +6,21 @@ import { get_vehicle_status_label } from "@/components/vehicles/constants/vehicl
 import { VEHICLE_CONDITION_OPTIONS } from "@/components/vehicles/constants/vehicle-enums.constants";
 import type { VehicleReport } from "@/interfaces/vehicle-report.interface";
 import { VehicleReportPrintButton } from "./VehicleReportPrintButton";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface VehicleReportViewProps {
   report: VehicleReport;
 }
 
 const formatPrice = (price: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
   }).format(price);
 
 const formatMileage = (mileage: number): string =>
-  `${new Intl.NumberFormat("es-ES").format(mileage)} km`;
+  `${createNumberFormatter().format(mileage)} km`;
 
 const formatDate = (value: string): string =>
   new Date(value).toLocaleDateString("es-ES", {
@@ -58,7 +59,7 @@ const StatCard = ({
   <div className="rounded-xl border border-gray-200 bg-white p-4 text-center break-inside-avoid">
     <Icon className="mx-auto size-5 text-blue-600" aria-hidden />
     <p className="mt-2 text-2xl font-bold text-gray-900">
-      {new Intl.NumberFormat("es-ES").format(value)}
+      {createNumberFormatter().format(value)}
     </p>
     <p className="text-xs text-gray-500">{label}</p>
   </div>

@@ -9,6 +9,7 @@ import type {
   AppraisalConfidence,
   AppraisalDetail,
 } from "@/services/appraisal/types/appraisal.types";
+import { formatNumber } from "@/lib/format/number";
 
 interface TasadorValuationResultProps {
   /** Cualquier vista de tasación con vehículo y estimación (vendedor o concesionario). */
@@ -48,7 +49,7 @@ export const TasadorValuationResult = ({
 
   const specs = [
     { Icon: Calendar, label: String(vehicle.year) },
-    { Icon: Gauge, label: `${vehicle.mileage.toLocaleString("es-ES")} km` },
+    { Icon: Gauge, label: `${formatNumber(vehicle.mileage)} km` },
     vehicle.fuel_type_name ? { Icon: Fuel, label: vehicle.fuel_type_name } : null,
     { Icon: Cog, label: TRANSMISSION_LABEL[vehicle.transmission_type] },
     vehicle.power ? { Icon: Zap, label: `${vehicle.power} CV` } : null,

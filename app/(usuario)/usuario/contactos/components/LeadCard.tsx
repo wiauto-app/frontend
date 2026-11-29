@@ -19,6 +19,7 @@ import {
 } from "@/lib/leads/lead-scoring-ui";
 import { openLeadChat } from "@/lib/chat/openLeadChat";
 import { cn, getImageUrl } from "@/lib/utils";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface LeadCardProps {
   lead: LeadListItem;
@@ -32,7 +33,7 @@ const LEAD_TYPE_LABELS: Record<LeadType, string> = {
 };
 
 const formatEuros = (value: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 2,

@@ -12,6 +12,7 @@ import { useMakeSelectorData } from "@/components/selectors/FilterMakeSelector/h
 import { buildVehicleListingHref } from "@/lib/vehicles/listing-url/build-listing-url";
 import { MakeLogoQuickBadges } from "./MakeLogoQuickBadges";
 import type { MakeLogoBadgeItem } from "./utils/build-make-logo-badges";
+import { formatNumber } from "@/lib/format/number";
 
 export interface MakeOnlySelectorProps {
   showQuickBadges?: boolean;
@@ -90,7 +91,7 @@ export const MakeOnlySelector = ({
               >
                 <span>{make.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  {make.vehicle_count.toLocaleString("es-ES")}
+                  {formatNumber(make.vehicle_count)}
                 </span>
               </button>
             ))}

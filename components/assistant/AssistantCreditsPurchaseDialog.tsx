@@ -16,6 +16,7 @@ import {
 import type { AssistantCreditPack } from "@/interfaces/billing.interface";
 import { absoluteUrl } from "@/lib/seo/absolute-url";
 import { billingService } from "@/services/billingService";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface AssistantCreditsPurchaseDialogProps {
   open: boolean;
@@ -23,7 +24,7 @@ interface AssistantCreditsPurchaseDialogProps {
 }
 
 const formatEuros = (amount_cents: number) =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
   }).format(amount_cents / 100);

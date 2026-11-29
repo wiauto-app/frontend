@@ -1,7 +1,8 @@
 import type { OwnerStatisticsGranularity } from "@/interfaces/owner-statistics.interface";
+import { createNumberFormatter } from "@/lib/format/number";
 
 export const formatNumber = (value: number): string =>
-  new Intl.NumberFormat("es-ES").format(value);
+  createNumberFormatter().format(value);
 
 export const formatPercent = (value: number | null): string => {
   if (value === null) {

@@ -1,6 +1,7 @@
 import { getConditionLabel } from "@/app/(public)/vehiculos/utils";
 import { Vehicle } from "@/interfaces/vehicle.interface";
 import type { VehicleDetailSpec } from "../types/vehicle-detail.types";
+import { formatNumber } from "@/lib/format/number";
 
 const TRANSMISSION_LABELS: Record<string, string> = {
   manual: "Manual",
@@ -43,7 +44,7 @@ export const buildVehicleTechnicalSpecs = (vehicle: Vehicle): VehicleDetailSpec[
     addSpec(
       specs,
       "Kilometraje",
-      `${vehicle.mileage.toLocaleString("es-ES")} km`,
+      `${formatNumber(vehicle.mileage)} km`,
     );
   }
 

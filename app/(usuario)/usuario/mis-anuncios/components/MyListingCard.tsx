@@ -14,20 +14,21 @@ import { RenewListingButton } from "./RenewListingButton";
 import { MyListingActionsMenu } from "./MyListingActionsMenu";
 import { ListingHealthBadge } from "@/components/vehicles/listing-insights/components/ListingHealthBadge";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface MyListingCardProps {
   listing: OwnerVehicleListItem;
 }
 
 const formatPrice = (price: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
   }).format(price);
 
 const formatMileage = (mileage: number): string =>
-  `${new Intl.NumberFormat("es-ES").format(mileage)} km`;
+  `${createNumberFormatter().format(mileage)} km`;
 
 const statusBadgeClass: Record<VehicleStatus, string> = {
   active: "bg-green-100 text-green-700",

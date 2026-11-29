@@ -14,9 +14,10 @@ import {
   PendingSelection,
   SearchableHierarchySelectProps,
 } from "@/interfaces/makeSelector.interface";
+import { formatNumber } from "@/lib/format/number";
 
 const formatCount = (count: number) =>
-  count.toLocaleString("es-ES", { maximumFractionDigits: 0 });
+  formatNumber(count, { maximumFractionDigits: 0 });
 
 type PendingMultiState = {
   parent_slugs: Set<string>;

@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 import type { PriceFilterValue } from "./types";
+import { createNumberFormatter } from "@/lib/format/number";
 
 const PRICE_MIN = 0;
 const DEFAULT_PRICE_MAX = 100_000;
@@ -19,7 +20,7 @@ type PriceSelectorProps = {
   onChange: (value: PriceFilterValue) => void;
 };
 
-const price_formatter = new Intl.NumberFormat("es-ES", {
+const price_formatter = createNumberFormatter({
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,

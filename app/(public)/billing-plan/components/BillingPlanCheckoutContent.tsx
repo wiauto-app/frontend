@@ -40,6 +40,7 @@ import {
   billingPlanCheckoutSchema,
   type BillingPlanCheckoutFormValues,
 } from "../schemas/billingPlanCheckout.schema";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface BillingPlanCheckoutContentProps {
   planPriceId: string;
@@ -70,7 +71,7 @@ const ACCOUNT_TYPE_OPTIONS: AccountTypeOption[] = [
 ];
 
 const formatEuros = (amountCents: number) =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
   }).format(amountCents / 100);

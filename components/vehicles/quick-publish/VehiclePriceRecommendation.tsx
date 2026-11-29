@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useUser } from "@/app/contexts/auth/useUser";
 import { GUEST_RATE_LIMIT_MESSAGE } from "@/lib/api";
+import { createNumberFormatter } from "@/lib/format/number";
 
 export type VehiclePriceRecommendationStatus =
   | "idle"
@@ -22,7 +23,7 @@ export type VehiclePriceRecommendationStatus =
   | "success"
   | "rate_limited";
 
-const eurFormatter = new Intl.NumberFormat("es-ES", {
+const eurFormatter = createNumberFormatter({
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,

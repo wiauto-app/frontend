@@ -19,20 +19,21 @@ import type {
   PrepareSellerContactOutput,
   SellerContactChannel,
 } from "./types/assistant-tool-outputs";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface AssistantSellerContactProps {
   output: PrepareSellerContactOutput;
 }
 
 const formatPrice = (price: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
   }).format(price);
 
 const formatMileage = (mileage: number): string =>
-  `${new Intl.NumberFormat("es-ES").format(mileage)} km`;
+  `${createNumberFormatter().format(mileage)} km`;
 
 const buildComposedMessage = (
   baseMessage: string,

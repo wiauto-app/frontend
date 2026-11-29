@@ -13,6 +13,7 @@ import { resolveStrapiIconName } from "@/lib/strapi/resolveStrapiIconName";
 import { cn } from "@/lib/utils";
 
 import { plansIconPack } from "../utils/plansIconPack";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface PlansPricingSectionProps {
   actionCallSection: StrapiHero;
@@ -23,7 +24,7 @@ interface PlansPricingSectionProps {
 }
 
 const formatEuros = (amountCents: number) =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
   }).format(amountCents / 100);

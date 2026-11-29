@@ -9,6 +9,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { VehicleListItem } from "@/interfaces/vehicle.interface";
+import { formatNumber } from "@/lib/format/number";
 
 const TRANSMISSION_LABELS: Record<string, string> = {
   manual: "Manual",
@@ -42,7 +43,7 @@ export const buildVehicleGridSpecs = (
     specs.push({
       key: "mileage",
       label: "Kilometraje",
-      value: `${vehicle.mileage.toLocaleString("es-ES")} km`,
+      value: `${formatNumber(vehicle.mileage)} km`,
       Icon: Gauge,
     });
   }

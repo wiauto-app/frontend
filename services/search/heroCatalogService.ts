@@ -13,6 +13,7 @@ import type { MunicipalityCatalogItem } from "@/services/locations/types/municip
 import type { ProvinceCatalogItem } from "@/services/locations/types/province.types";
 import { makeService } from "@/services/vehicles/makeService";
 import { modelService } from "@/services/vehicles/modelService";
+import { formatNumber } from "@/lib/format/number";
 
 const PAGE_LIMIT = 100;
 
@@ -52,7 +53,7 @@ const fetchAllPages = async <T>(
 };
 
 const formatPriceUntilLabel = (until_price: number): string =>
-  `Hasta ${until_price.toLocaleString("es-ES")} €`;
+  `Hasta ${formatNumber(until_price)} €`;
 
 const mapMakeToFacetItem = (make: Make): HeroCatalogFacetItem => ({
   id: Number(make.id),

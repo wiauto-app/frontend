@@ -1,13 +1,14 @@
 "use client";
 
 import type { PrepareNegotiationOutput } from "./types/assistant-tool-outputs";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface AssistantNegotiationProps {
   output: PrepareNegotiationOutput;
 }
 
 const formatOffer = (min: number, max: number, currency?: string): string => {
-  const formatter = new Intl.NumberFormat("es-ES", {
+  const formatter = createNumberFormatter({
     style: "currency",
     currency: currency || "EUR",
     maximumFractionDigits: 0,

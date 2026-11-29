@@ -11,14 +11,13 @@ import {
   getVehicleMakeName,
   getVehicleModelLine,
 } from "@/lib/vehicles/getVehicleDisplayName";
+import { createNumberFormatter } from "@/lib/format/number";
 
 export function formatPrice(price: number): string {
-  return new Intl.NumberFormat("es-ES", {
+  return createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
-    // es-ES no agrupa números de 4 cifras por defecto (9500 € vs 15.000 €).
-    useGrouping: "always",
   }).format(price);
 }
 
@@ -80,7 +79,7 @@ export const getVehicleFinancingQuote = (
 export function formatMonthlyPrice(price: number, cuotas?: number): string {
   const cuotaPrice = cuotas ? price / cuotas : price;
   return (
-    new Intl.NumberFormat("es-ES", {
+    createNumberFormatter({
       style: "currency",
       currency: "EUR",
       minimumFractionDigits: 2,

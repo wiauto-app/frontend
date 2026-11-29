@@ -6,14 +6,15 @@ import type {
   ListingHealthTier,
   PriceVerdict,
 } from "@/interfaces/vehicle-insights.interface";
+import { createNumberFormatter } from "@/lib/format/number";
 
-const eurFormatter = new Intl.NumberFormat("es-ES", {
+const eurFormatter = createNumberFormatter({
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,
 });
 
-const numberFormatter = new Intl.NumberFormat("es-ES", {
+const numberFormatter = createNumberFormatter({
   maximumFractionDigits: 1,
 });
 

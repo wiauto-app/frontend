@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 import type { ProvinceZoneItem } from "@/lib/locations/buildProvinceZones";
 import { buildVehicleListingHref } from "@/lib/vehicles/listing-url/build-listing-url";
 import { BRAND_BLUE_LIGHT } from "./data/home-data";
+import { formatNumber } from "@/lib/format/number";
 
 type ProvinceZoneCardProps = {
   province: ProvinceZoneItem;
 };
 
 const formatVehicleCountLabel = (count: number): string => {
-  const formatted = count.toLocaleString("es-ES", {
+  const formatted = formatNumber(count, {
     maximumFractionDigits: 0,
   });
 

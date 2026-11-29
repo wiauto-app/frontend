@@ -38,6 +38,7 @@ import {
   type FinancingRequestFormValues,
 } from "../schemas/financingForm.schema";
 import { VehicleDetailCard } from "./VehicleDetailCard";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface VehicleDetailDealershipFinancingProps {
   vehicleId: string;
@@ -45,7 +46,7 @@ interface VehicleDetailDealershipFinancingProps {
 }
 
 const formatMoney = (value: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: 2,
@@ -53,7 +54,7 @@ const formatMoney = (value: number): string =>
   }).format(value);
 
 const formatPercent = (value: number): string =>
-  `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(value)} %`;
+  `${createNumberFormatter({ maximumFractionDigits: 2 }).format(value)} %`;
 
 const buildFullName = (name?: string, lastName?: string): string =>
   `${name ?? ""} ${lastName ?? ""}`.trim();

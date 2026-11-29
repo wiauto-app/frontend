@@ -26,8 +26,9 @@ import type {
   VehiclePriceHistoryItem,
   VehicleSchema,
 } from "../types/vehicles.types";
+import { createNumberFormatter } from "@/lib/format/number";
 
-const price_formatter = new Intl.NumberFormat("es-ES", {
+const price_formatter = createNumberFormatter({
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,

@@ -13,8 +13,9 @@ import { catalogVersionsService } from "@/components/vehicles/services/catalogVe
 import { makesService } from "@/components/vehicles/services/makesService";
 import { modelService } from "@/components/vehicles/services/modelService";
 import { yearsService } from "@/components/vehicles/services/yearsService";
+import { createNumberFormatter, formatNumber } from "@/lib/format/number";
 
-const priceFormatter = new Intl.NumberFormat("es-ES", {
+const priceFormatter = createNumberFormatter({
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,
@@ -80,7 +81,7 @@ export const QuickVehiclePreview = ({
 
   const subtitle = [
     year?.year,
-    watched.mileage != null ? `${watched.mileage.toLocaleString("es-ES")} km` : null,
+    watched.mileage != null ? `${formatNumber(watched.mileage)} km` : null,
     conditionLabel,
   ]
     .filter(Boolean)

@@ -16,6 +16,7 @@ import { absoluteUrl } from "./absolute-url";
 import { buildBreadcrumbListJsonLd } from "./build-breadcrumb-list-json-ld";
 import type { BreadcrumbItem } from "./breadcrumb.types";
 import { NOINDEX_NOFOLLOW_ROBOTS } from "./noindex";
+import { createNumberFormatter, formatNumber } from "@/lib/format/number";
 
 const BRAND_NAME = "WiAuto";
 const BRAND_SUFFIX = ` | ${BRAND_NAME}`;
@@ -28,14 +29,14 @@ interface VehicleSeoCopy {
 }
 
 const formatEur = (price: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
   }).format(price);
 
 const formatKm = (mileage: number): string =>
-  `${mileage.toLocaleString("es-ES")} km`;
+  `${formatNumber(mileage)} km`;
 
 const hasPositiveNumber = (value: number | undefined | null): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;

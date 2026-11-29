@@ -2,12 +2,13 @@ import type {
   OwnerDashboardGranularity,
   OwnerDashboardMetric,
 } from "@/interfaces/owner-dashboard.interface";
+import { createNumberFormatter } from "@/lib/format/number";
 
 export const formatNumber = (value: number): string =>
-  new Intl.NumberFormat("es-ES").format(value);
+  createNumberFormatter().format(value);
 
 export const formatEuros = (value: number): string =>
-  new Intl.NumberFormat("es-ES", {
+  createNumberFormatter({
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,

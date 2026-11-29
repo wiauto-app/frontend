@@ -1,4 +1,5 @@
 import type { VehicleSearchHistoryItem } from "@/interfaces/vehicle-search-history.interface";
+import { createNumberFormatter } from "@/lib/format/number";
 
 const LOCALE = "es-ES";
 
@@ -7,7 +8,7 @@ const relativeTimeFormatter = new Intl.RelativeTimeFormat(LOCALE, {
   style: "short",
 });
 
-const numberFormatter = new Intl.NumberFormat(LOCALE);
+const numberFormatter = createNumberFormatter();
 
 const absoluteDateFormatter = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: "long",

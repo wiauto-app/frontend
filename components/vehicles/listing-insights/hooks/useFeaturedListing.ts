@@ -14,6 +14,7 @@ import {
   MY_LISTINGS_QUERY_KEY,
   VEHICLE_INSIGHTS_QUERY_KEY,
 } from "./listing-insights-query-keys";
+import { createNumberFormatter } from "@/lib/format/number";
 
 const DEFAULT_FEATURE_SUCCESS_PATH = "/usuario/mis-anuncios?checkout=success";
 const DEFAULT_FEATURE_CANCEL_PATH = "/usuario/mis-anuncios?checkout=cancel";
@@ -172,7 +173,7 @@ export const useFeatureListingAction = ({
   const featurePriceLabel =
     canFeatureIncluded || availableFeaturedCredits > 0 || !featureOffer
       ? null
-      : new Intl.NumberFormat("es-ES", {
+      : createNumberFormatter({
           style: "currency",
           currency: "EUR",
         }).format(featureOffer.amount_cents / 100);

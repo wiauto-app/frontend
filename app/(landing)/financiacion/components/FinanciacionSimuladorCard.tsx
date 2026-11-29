@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { formatNumber } from "@/lib/format/number";
 
 export const FinanciacionSimuladorCard = () => {
   const [precio, setPrecio] = useState<number>(20000);
@@ -38,7 +39,7 @@ export const FinanciacionSimuladorCard = () => {
             <div className="flex justify-between items-center text-sm font-medium mb-2">
               <span className="text-slate-300">Precio del vehículo</span>
               <span className="bg-[#162a52] px-3 py-1 rounded text-xs font-semibold text-white">
-                {precio.toLocaleString("es-ES")} €
+                {formatNumber(precio)} €
               </span>
             </div>
             <input
@@ -66,7 +67,7 @@ export const FinanciacionSimuladorCard = () => {
               <span className="text-slate-300">Entrada inicial</span>
               <span className="bg-[#162a52] px-3 py-1 rounded text-xs font-semibold text-white">
                 {Math.round((entrada / precio) * 100)}% (
-                {entrada.toLocaleString("es-ES")} €)
+                {formatNumber(entrada)} €)
               </span>
             </div>
             <input
@@ -136,7 +137,7 @@ export const FinanciacionSimuladorCard = () => {
               <Check className="size-4 text-blue-600 shrink-0" />
               <span>
                 Cantidad financiada:{" "}
-                <strong>{financiado.toLocaleString("es-ES")} €</strong>
+                <strong>{formatNumber(financiado)} €</strong>
               </span>
             </div>
             <div className="flex items-center gap-2">

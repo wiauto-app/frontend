@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { AggregatedListingStats } from "../utils/aggregateListingStats";
 import { cn } from "@/lib/utils";
+import { createNumberFormatter } from "@/lib/format/number";
 
 interface MyListingsSummaryCardsProps {
   stats: AggregatedListingStats;
@@ -41,7 +42,7 @@ const formatChangeLabel = (changePercent: number | null): string => {
 };
 
 const formatCount = (value: number): string =>
-  new Intl.NumberFormat("es-ES").format(value);
+  createNumberFormatter().format(value);
 
 /**
  * Móvil: celda de una sola línea (icono + cifra) con la etiqueta debajo, para

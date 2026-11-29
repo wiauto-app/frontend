@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import type { NumericRangeValue } from "./types";
+import { formatNumber } from "@/lib/format/number";
 
 const KM_OPTIONS = [
   2500, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000,
@@ -23,7 +24,7 @@ type KmSelectorProps = {
 
 export const KmSelector = ({ value, onChange }: KmSelectorProps) => {
   const kmItems = KM_OPTIONS.map((km) => ({
-    label: `${km.toLocaleString()} km`,
+    label: `${formatNumber(km)} km`,
     value: km.toString(),
   }));
 
@@ -42,7 +43,7 @@ export const KmSelector = ({ value, onChange }: KmSelectorProps) => {
         <SelectContent className="max-h-[300px] overflow-y-auto">
           {KM_OPTIONS.map((km) => (
             <SelectItem key={km} value={km.toString()}>
-              {km.toLocaleString()} km
+              {formatNumber(km)} km
             </SelectItem>
           ))}
         </SelectContent>
@@ -60,7 +61,7 @@ export const KmSelector = ({ value, onChange }: KmSelectorProps) => {
         <SelectContent className="max-h-[300px] overflow-y-auto">
           {KM_OPTIONS.map((km) => (
             <SelectItem key={km} value={km.toString()}>
-              {km.toLocaleString()} km
+              {formatNumber(km)} km
             </SelectItem>
           ))}
         </SelectContent>
