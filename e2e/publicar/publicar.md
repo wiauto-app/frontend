@@ -16,68 +16,35 @@ Copia `.env.e2e.example` → `.env.e2e` (gitignored) y define:
 ```bash
 E2E_USER_EMAIL=...
 E2E_USER_PASSWORD=...
-E2E_IMAGE_DIR=/Users/irvinpincay/Downloads/wiauto-test
+# Opcional: segunda cuenta con suscripción (paso garantía/financiación)
+E2E_PRO_USER_EMAIL=...
+E2E_PRO_USER_PASSWORD=...
+E2E_IMAGE_DIR=/Users/irvinpincay/Downloads/tucson
 ```
 
-`E2E_IMAGE_DIR` debe contener al menos 3 imágenes (jpeg/png/webp/avif). Si no se define, se usa el path por defecto anterior.
+`E2E_IMAGE_DIR` contiene fotos reales mezcladas (JPG + HEIC de iPhone). Los tests eligen
+imágenes alternando formato, así que cada run cubre HEIC (regresión
+`input buffer is not a HEIC image`). Si no se define, se usa la carpeta `tucson`.
 
 No commits de contraseñas. `playwright/.auth/` también está ignorado.
 
-## Comandos
+## Cómo ejecutarlo (manual, en desarrollo)
+
+Backend (`dev.yml`) y Next en marcha contra la BD de desarrollo; luego:
 
 ```bash
-pnpm exec playwright install chromium
-pnpm test:e2e -- e2e/publicar
-pnpm test:e2e:ui
+pnpm exec playwright install chromium   # solo la primera vez
+pnpm test:e2e:publicar                  # imágenes + publicar
+pnpm test:e2e -- e2e/imagenes           # solo subida de imágenes
 ```
 
-Backend + Next deben estar en marcha (o `webServer` arranca Next).
+## Specs
 
-## Test Case: smoke — wizard Tipo de vehículo
-
-**Priority:** high
-
-### Flow Steps:
-1. Auth vía `storageState`.
-2. Ir a `/publicar` y cerrar cookies.
-3. Ver heading «Tipo de vehículo» y opción mock «Turismo».
-
-### Expected Result:
-- Wizard cargado; botón «Siguiente» visible.
-
-## Test Case: simulación — avanzar a ficha
-
-**Priority:** high
-
-### Flow Steps:
-1. Elegir «Turismo» (mock) → «Siguiente».
-
-### Expected Result:
-- Texto «¿Qué vehículo vendes?» y botón «Anterior».
-
-## Test Case: flujo completo — publicar hasta éxito
-
-**Priority:** critical
-
-**Preconditions:**
-- Backend real (catálogo, upload, IA, create).
-- Cuenta no suscrita (publicar en paso Datos).
-- ≥3 imágenes en `E2E_IMAGE_DIR`.
-- Timeout del test ~5 min.
-
-### Flow Steps:
-1. Primer tipo de vehículo → «Siguiente».
-2. Subir 3 imágenes; esperar fin de «Subiendo imágenes…».
-3. Primera Marca → Modelo → Versión; esperar ficha técnica.
-4. Kilometraje `45000`.
-5. «Calcular precio justo» → «Usar precio recomendado» (o precio `15000`).
-6. «Generar descripción»; assert no vacía.
-7. Teléfono `983708845` (prefijo +34).
-8. «Publicar anuncio ahora».
-
-### Expected Result:
-- URL `/publicar/exito` y texto «¡Anuncio publicado!».
-- Queda un anuncio real en BD (borrar a mano si hace falta).
+| Spec | Qué valida |
+| --- | --- |
+| `e2e/imagenes/subida-imagenes.spec.ts` | Sube 8 fotos (JPG + HEIC); todas confirman (2xx), sin tiles en error y con vista previa decodificable. `E2E_UPLOAD_COUNT` cambia el nº. |
+| `e2e/publicar/publicar.spec.ts` (smoke) | Formulario de una página carga con secciones (catálogo mockeado). |
+| `e2e/publicar/publicar.spec.ts` (flujo completo) | Fotos → tipo → marca/modelo/año/versión → km → ubicación → teléfono → precio IA → descripción IA → publicar → `/publicar/exito` → borra el anuncio en «Mis anuncios». Repite con la cuenta pro si hay credenciales. |
 
 ## Archivos
 
@@ -85,8 +52,7 @@ Backend + Next deben estar en marcha (o `webServer` arranca Next).
 | --- | --- |
 | `e2e/auth.setup.ts` | Login + `storageState` |
 | `e2e/helpers/dismissCookies.ts` | Cierra aviso de cookies |
-| `e2e/helpers/selectFirstOption.ts` | SearchSelect / Radix primera opción |
-| `e2e/helpers/testImages.ts` | Resuelve `E2E_IMAGE_DIR` |
+| `e2e/helpers/selectFirstOption.ts` | Primera opción visible de cmdk / Select |
+| `e2e/helpers/testImages.ts` | Resuelve `E2E_IMAGE_DIR` y mezcla formatos |
 | `publicar-page.ts` | Page Object |
-| `publicar.spec.ts` | Smoke + flujo completo |
 | `playwright.config.ts` | Config + webServer + setup |

@@ -6,8 +6,14 @@ import { PublicarPage } from "./publicar-page";
 
 const MOCK_VEHICLE_TYPE_ID = "550e8400-e29b-41d4-a716-446655440000";
 
+/** Madrid: el formulario autolocaliza si el permiso de geolocalización está concedido. */
+test.use({
+  geolocation: { latitude: 40.4168, longitude: -3.7038 },
+  permissions: ["geolocation"],
+});
+
 /** Envelope típico Nest + `PaginatedResult` que consume `vehicleTypesService.findAll`. */
-async function mockVehicleTypes(page: import("@playwright/test").Page) {
+async function mockVehicleTypes(page: Page) {
   await page.route("**/v1/vehicle-types**", async (route) => {
     if (route.request().method() !== "GET") {
       await route.continue();
@@ -38,78 +44,60 @@ async function mockVehicleTypes(page: import("@playwright/test").Page) {
 }
 
 test.describe("Publicación rápida (/publicar)", () => {
-  test.describe("smoke (mock catálogo)", () => {
-    test.beforeEach(async ({ page }) => {
-      await mockVehicleTypes(page);
-    });
+  test("smoke (mock catálogo): carga el formulario con sus secciones", async ({
+    page,
+  }) => {
+    await mockVehicleTypes(page);
+    const publicar = new PublicarPage(page);
 
-    test("smoke: carga el wizard y muestra el paso Tipo de vehículo", async ({
-      page,
-    }) => {
-      const publicar = new PublicarPage(page);
+    await publicar.goto();
+    await dismissCookies(page);
 
-      await publicar.goto();
-      await dismissCookies(page);
-
-      await expect(publicar.stepTypeHeading).toBeVisible({ timeout: 15_000 });
-      await expect(publicar.nextButton).toBeVisible();
-      await expect(publicar.vehicleTypeOption("Turismo")).toBeVisible();
-    });
-
-    test("simulación: elige tipo y avanza al paso de ficha", async ({
-      page,
-    }) => {
-      const publicar = new PublicarPage(page);
-
-      await publicar.goto();
-      await dismissCookies(page);
-
-      await expect(publicar.vehicleTypeOption("Turismo")).toBeVisible({
-        timeout: 15_000,
-      });
-      await publicar.selectVehicleType("Turismo");
-      await publicar.goNext();
-
-      await expect(
-        page.getByText("¿Qué vehículo vendes?", { exact: false }),
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(publicar.previousButton).toBeVisible();
-    });
+    await publicar.waitForForm();
+    await expect(
+      publicar.vehicleTypeGroup.getByRole("radio", { name: "Turismo" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText("¿Qué vehículo vendes?", { exact: false }),
+    ).toBeVisible();
+    await expect(publicar.publishButton).toBeVisible();
   });
 
   test("flujo completo: publica con perfil personal y luego profesional", async ({
     page,
   }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(900_000);
+
+    await publishRealListing(page);
 
     const email = process.env.E2E_PRO_USER_EMAIL;
     const password = process.env.E2E_PRO_USER_PASSWORD;
+    if (!email || !password) {
+      test.info().annotations.push({
+        type: "skip-pro",
+        description:
+          "Sin E2E_PRO_USER_EMAIL / E2E_PRO_USER_PASSWORD: solo se probó el perfil personal.",
+      });
+      return;
+    }
 
-    test.skip(
-      !email || !password,
-      "Requiere E2E_PRO_USER_EMAIL / E2E_PRO_USER_PASSWORD en .env.e2e.",
-    );
-
-    await publishRealListing(page);
     await new PublicarPage(page).logout();
 
     await page.goto("/iniciar-sesion?redirect=/publicar");
     await dismissCookies(page);
-    await page.getByLabel("Email *").fill(email!);
-    await page.getByLabel("Contraseña *").fill(password!);
+    await page.getByLabel("Email *").fill(email);
+    await page.getByLabel("Contraseña *").fill(password);
     await page.getByRole("button", { name: "Iniciar Sesión" }).click();
     await page.waitForURL((url) => url.pathname === "/publicar", {
       timeout: 30_000,
     });
 
-    await publishRealListing(page, { includesFinanceStep: true });
+    await publishRealListing(page);
   });
 });
 
-async function publishRealListing(
-  page: Page,
-  options: { includesFinanceStep?: boolean } = {},
-) {
+/** Publica un anuncio real con fotos de `E2E_IMAGE_DIR` (JPG + HEIC) y lo elimina. */
+async function publishRealListing(page: Page) {
   const imagePaths = getE2eTestImagePaths(3);
   const publicar = new PublicarPage(page);
 
@@ -117,36 +105,20 @@ async function publishRealListing(
     await publicar.goto();
   }
   await dismissCookies(page);
-
-  await expect(publicar.stepTypeHeading).toBeVisible({ timeout: 30_000 });
-  await publicar.selectFirstVehicleType();
-  await publicar.goNext();
-
-  await expect(
-    page.getByText("¿Qué vehículo vendes?", { exact: false }),
-  ).toBeVisible({ timeout: 30_000 });
+  await publicar.waitForForm();
 
   await publicar.uploadImages(imagePaths);
-  if (options.includesFinanceStep) {
-    await publicar.waitForGalleryReady();
-  } else {
-    await publicar.waitForImagesUploaded();
-  }
-
-  await publicar.selectFirstMake();
-  await publicar.selectFirstModel();
-  await publicar.selectFirstVersion();
-  await publicar.waitForSpecsFilled();
-
+  await publicar.selectFirstVehicleType();
+  await publicar.selectFirstCatalogVehicle();
   await publicar.fillMileage(45_000);
+  await publicar.useCurrentLocation();
+  await publicar.fillPhone("983708845");
+  await publicar.waitForImagesUploaded(imagePaths.length);
   await publicar.calculatePriceOrFallback(15_000);
   await publicar.generateDescription();
-  await publicar.fillPhone("983708845");
-
-  if (options.includesFinanceStep) {
-    await publicar.goNext();
-    await publicar.fillFinanceAndWarranty();
-  }
+  await publicar.fillFinanceAndWarrantyIfPresent();
+  // Re-asegura la ubicación justo antes de publicar (la del concesionario puede llegar tarde).
+  await publicar.useCurrentLocation();
 
   await publicar.publishNow();
   const vehicleId = await publicar.expectPublishSuccess();

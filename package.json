@@ -14,6 +14,7 @@
     "test:quick-publish": "vitest run tests/unit/components/vehicles/schemas/quick-vehicle.schema.test.ts tests/unit/components/vehicles/utils/serializeVehiclePayload.test.ts tests/unit/components/vehicles/quick-publish/quick-vehicle-wizard.constants.test.ts tests/unit/components/vehicles/quick-publish/VehiclePriceRecommendation.test.tsx",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:publicar": "playwright test e2e/imagenes e2e/publicar --project=setup --project=chromium --workers=1",
     "prepare": "[ -f .husky/install.mjs ] && node .husky/install.mjs || true"
   },
   "dependencies": {
