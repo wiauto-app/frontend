@@ -13,6 +13,7 @@ import {
 } from "@/components/chat/components/messagesContainer";
 import { ChatMessageComposer } from "@/components/chat/chatMessageComposer";
 import { ChatTicketStatusPanel } from "@/components/chat/ChatTicketStatusPanel";
+import { ChatVehicleContextBar } from "@/components/chat/ChatVehicleContextBar";
 import { useChatSocket } from "@/components/chat/context/chatSocketContext";
 import { useChatFilters } from "@/components/chat/hooks/useChatFilters";
 import { formatParticipantNames } from "@/components/chat/utils/formatParticipantNames";
@@ -377,6 +378,9 @@ export const ChatContent = () => {
         </div>
         {selectedChat?.ticket ? (
           <ChatTicketStatusPanel ticket={selectedChat.ticket} />
+        ) : null}
+        {selectedChat?.vehicle ? (
+          <ChatVehicleContextBar vehicle={selectedChat.vehicle} />
         ) : null}
       </header>
 

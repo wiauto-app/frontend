@@ -57,6 +57,7 @@ export const openDealershipContactChat = async ({
         id: createResponse.data.id,
         chat_type: createResponse.data.chat_type,
         vehicle_id: createResponse.data.vehicle_id,
+        vehicle: null,
         ticket_id: createResponse.data.ticket_id ?? null,
         ticket: null,
         created_at: createResponse.data.created_at,
