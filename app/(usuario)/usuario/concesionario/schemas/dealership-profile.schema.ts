@@ -12,14 +12,8 @@ import type {
 
 export const dealershipProfileFormSchema = z.object({
   name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres"),
-  avatar_url: z
-    .string()
-    .trim()
-    .min(1, "La imagen de avatar es obligatoria"),
-  banner_url: z
-    .string()
-    .trim()
-    .min(1, "La imagen de banner es obligatoria"),
+  avatar_url: z.string().trim(),
+  banner_url: z.string().trim(),
   description: z.string().trim(),
   website_url: z
     .string()
