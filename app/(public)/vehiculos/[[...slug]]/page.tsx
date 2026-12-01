@@ -88,7 +88,6 @@ export default async function VehiclesListingPage(props: {
         })}
       />
       <DirectionalTransition>
-        <div>
           <VehiclesPageContent
             vehicles={listing.data}
             total={listing.total}
@@ -97,7 +96,6 @@ export default async function VehiclesListingPage(props: {
             activeFiltersNode={<ActiveFilters activeFilters={activeFilters} />}
             recordSearch
           />
-        </div>
       </DirectionalTransition>
     </>
   );

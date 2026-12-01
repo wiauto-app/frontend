@@ -132,7 +132,7 @@ const VehiclesListingView = ({
       ) : null}
 
       {regularVehicles.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {regularVehicles.map((vehicle) => (
             <VehicleGridCard
               key={vehicle.id}
@@ -206,7 +206,7 @@ export const VehiclesPageContent = ({
 
   return (
     <>
-      <div className="mx-auto min-w-0 flex-1 space-y-2">
+      <div className="space-y-2">
         <div className="flex items-center justify-between">
           {titleNode}
           {showMapButton ? <MapButton /> : null}

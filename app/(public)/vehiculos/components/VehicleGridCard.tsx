@@ -91,7 +91,7 @@ export const VehicleGridCard = ({
       <Card
         ref={impressionRef}
         className={cn(
-          "group relative gap-2 overflow-hidden border-none  pt-0 shadow-none ring-0 transition-shadow duration-200  pb-3 rounded-2xl h-full",
+          "group relative gap-2 overflow-hidden border-none  pt-0 shadow-none ring-0 transition-shadow duration-200  pb-3  h-full rounded-none",
           className,
         )}
       >
@@ -119,7 +119,7 @@ export const VehicleGridCard = ({
             share="morph"
             default="none"
           >
-            <picture className="absolute inset-0 block">
+            <picture className="absolute inset-0 block rounded-lg overflow-hidden">
               <Image
                 src={imageUrl}
                 alt=""
