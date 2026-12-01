@@ -43,7 +43,6 @@ export async function generateMetadata(props: {
   }
 
   const filters = parseVehicleListingUrl(slug_segments, url_search_params);
-
   const [listing, activeFilters] = await Promise.all([
     findAllVehicles(filters),
     activeFiltersService.getActiveFilters(filters),
