@@ -172,4 +172,89 @@ describe("buildVehicleDetailSeo", () => {
       priceCurrency: "EUR",
     });
   });
+
+  it("añade specs, condición, motor y ubicación al Car y su Offer", () => {
+    const seo = buildVehicleDetailSeo(
+      buildMockVehicle({
+        displacement: 1598,
+        traction: { name: "Delantera" } as Vehicle["traction"],
+        color: { name: "Blanco" } as Vehicle["color"],
+        year: { id: 2, year: 2021 },
+        address_details: {
+          municipality: "Alcobendas",
+          province: "Madrid",
+          formatted_lines: [],
+        },
+        version: {
+          ...buildMockVehicle().version,
+          body_type: { name: "Berlina", doors: 5 } as Vehicle["version"]["body_type"],
+        },
+      }),
+    );
+    const car = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[2];
+
+    expect(car).toMatchObject({
+      vehicleModelDate: "2021",
+      itemCondition: "https://schema.org/UsedCondition",
+      bodyType: "Berlina",
+      numberOfDoors: 5,
+      fuelType: "Diésel",
+      vehicleTransmission: "Manual",
+      driveWheelConfiguration: "Delantera",
+      color: "Blanco",
+      vehicleEngine: {
+        "@type": "EngineSpecification",
+        fuelType: "Diésel",
+        enginePower: { "@type": "QuantitativeValue", value: 115, unitText: "CV" },
+        engineDisplacement: {
+          "@type": "QuantitativeValue",
+          value: 1598,
+          unitCode: "CMQ",
+        },
+      },
+    });
+    expect(car.offers).toMatchObject({
+      itemCondition: "https://schema.org/UsedCondition",
+      availableAtOrFrom: {
+        "@type": "Place",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Alcobendas",
+          addressRegion: "Madrid",
+          addressCountry: "ES",
+        },
+      },
+    });
+    expect(car.offers).not.toHaveProperty("seller");
+  });
+
+  it("usa NewCondition y Automático para vehículos nuevos automáticos", () => {
+    const seo = buildVehicleDetailSeo(
+      buildMockVehicle({ condition: "new", transmission_type: "automatic" }),
+    );
+    const car = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[2];
+
+    expect(car.itemCondition).toBe("https://schema.org/NewCondition");
+    expect(car.vehicleTransmission).toBe("Automático");
+  });
+
+  it("expone el concesionario como seller AutoDealer", () => {
+    const seo = buildVehicleDetailSeo(
+      buildMockVehicle({
+        dealership: {
+          name: "Autos Centro",
+          slug: "autos-centro",
+        } as Vehicle["dealership"],
+      }),
+    );
+    const car = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[2];
+
+    expect(car.offers).toMatchObject({
+      seller: {
+        "@type": "AutoDealer",
+        name: "Autos Centro",
+        url: "https://wiauto.test/concesionario/autos-centro",
+      },
+    });
+  });
 });

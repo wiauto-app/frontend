@@ -252,6 +252,85 @@ export const buildVehicleDetailMetadata = (vehicle: Vehicle): Metadata => {
   };
 };
 
+const SCHEMA_ITEM_CONDITION: Record<Vehicle["condition"], string> = {
+  [CONDITION_VEHICLE.NEW]: "https://schema.org/NewCondition",
+  [CONDITION_VEHICLE.USED]: "https://schema.org/UsedCondition",
+};
+
+const SCHEMA_TRANSMISSION: Record<Vehicle["transmission_type"], string> = {
+  [TRANSMISSION_TYPE.MANUAL]: "Manual",
+  [TRANSMISSION_TYPE.AUTOMATIC]: "Automático",
+};
+
+const resolveVehicleModelYear = (vehicle: Vehicle): number | null =>
+  vehicle.year?.year ?? vehicle.version.year?.year ?? null;
+
+const buildVehicleEngineJsonLd = (vehicle: Vehicle) => {
+  const fuelType = vehicle.version.fuel_type?.name;
+  const engine = {
+    ...(fuelType ? { fuelType } : {}),
+    ...(hasPositiveNumber(vehicle.power)
+      ? {
+          enginePower: {
+            "@type": "QuantitativeValue",
+            value: vehicle.power,
+            unitText: "CV",
+          },
+        }
+      : {}),
+    ...(hasPositiveNumber(vehicle.displacement)
+      ? {
+          engineDisplacement: {
+            "@type": "QuantitativeValue",
+            value: vehicle.displacement,
+            unitCode: "CMQ",
+          },
+        }
+      : {}),
+  };
+
+  return Object.keys(engine).length > 0
+    ? { "@type": "EngineSpecification", ...engine }
+    : null;
+};
+
+/**
+ * Solo concesionarios: de un particular no exponemos datos personales en el
+ * marcado estructurado.
+ */
+const buildVehicleSellerJsonLd = (vehicle: Vehicle) => {
+  const dealership = vehicle.dealership;
+  if (!dealership?.name) {
+    return null;
+  }
+
+  return {
+    "@type": "AutoDealer",
+    name: dealership.name,
+    ...(dealership.slug
+      ? { url: absoluteUrl(`/concesionario/${dealership.slug}`) }
+      : {}),
+  };
+};
+
+const buildVehicleLocationJsonLd = (vehicle: Vehicle) => {
+  const municipality = vehicle.address_details?.municipality;
+  const province = vehicle.address_details?.province;
+  if (!municipality && !province) {
+    return null;
+  }
+
+  return {
+    "@type": "Place",
+    address: {
+      "@type": "PostalAddress",
+      ...(municipality ? { addressLocality: municipality } : {}),
+      ...(province ? { addressRegion: province } : {}),
+      addressCountry: "ES",
+    },
+  };
+};
+
 export const buildVehicleDetailJsonLd = (vehicle: Vehicle) => {
   const breadcrumbItems = buildVehicleBreadcrumbItems(vehicle);
   const { title, description } = buildVehicleSeoCopy(vehicle);
@@ -259,6 +338,15 @@ export const buildVehicleDetailJsonLd = (vehicle: Vehicle) => {
   const vehicleId = `${vehicleUrl}#vehicle`;
   const datePublished = toIsoDate(vehicle.created_at);
   const dateModified = toIsoDate(vehicle.updated_at);
+  const modelYear = resolveVehicleModelYear(vehicle);
+  const bodyType = vehicle.version.body_type?.name;
+  const doors = vehicle.version.body_type?.doors;
+  const fuelType = vehicle.version.fuel_type?.name;
+  const transmission = SCHEMA_TRANSMISSION[vehicle.transmission_type];
+  const itemCondition = SCHEMA_ITEM_CONDITION[vehicle.condition];
+  const engine = buildVehicleEngineJsonLd(vehicle);
+  const seller = buildVehicleSellerJsonLd(vehicle);
+  const location = buildVehicleLocationJsonLd(vehicle);
 
   return {
     "@context": "https://schema.org",
@@ -287,9 +375,17 @@ export const buildVehicleDetailJsonLd = (vehicle: Vehicle) => {
           name: vehicle.version.make.name,
         },
         model: vehicle.version.model.name,
-        ...(vehicle.version.year?.year
-          ? { vehicleModelDate: String(vehicle.version.year.year) }
+        ...(modelYear ? { vehicleModelDate: String(modelYear) } : {}),
+        ...(itemCondition ? { itemCondition } : {}),
+        ...(bodyType ? { bodyType } : {}),
+        ...(hasPositiveNumber(doors) ? { numberOfDoors: doors } : {}),
+        ...(fuelType ? { fuelType } : {}),
+        ...(transmission ? { vehicleTransmission: transmission } : {}),
+        ...(vehicle.traction?.name
+          ? { driveWheelConfiguration: vehicle.traction.name }
           : {}),
+        ...(vehicle.color?.name ? { color: vehicle.color.name } : {}),
+        ...(engine ? { vehicleEngine: engine } : {}),
         mileageFromOdometer: {
           "@type": "QuantitativeValue",
           value: vehicle.mileage,
@@ -301,6 +397,9 @@ export const buildVehicleDetailJsonLd = (vehicle: Vehicle) => {
           priceCurrency: "EUR",
           availability: "https://schema.org/InStock",
           url: vehicleUrl,
+          ...(itemCondition ? { itemCondition } : {}),
+          ...(seller ? { seller } : {}),
+          ...(location ? { availableAtOrFrom: location } : {}),
         },
       },
     ],
