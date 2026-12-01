@@ -30,6 +30,7 @@ import {
   trackMetaSearch,
   trackMetaViewContent,
 } from "./metaPixel";
+import { trackOpenAiRegistration } from "./openAiPixel";
 
 export interface VehicleAnalyticsItem {
   id: string;
@@ -67,7 +68,8 @@ export const trackSearch = ({
 
 /** Alta de cuenta completada. */
 export const trackCompleteRegistration = (method: string): void => {
-  trackMetaCompleteRegistration(method);
+  const metaEventId = trackMetaCompleteRegistration(method);
+  trackOpenAiRegistration(metaEventId ?? createId());
   gaSignUp(method);
 };
 

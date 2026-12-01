@@ -4,6 +4,11 @@
  */
 
 import { readStoredConsent } from "@/lib/analytics/consent";
+import {
+  OPENAI_CUSTOM_EVENT,
+  trackOpenAiCustomEvent,
+  trackOpenAiRegistration,
+} from "@/lib/analytics/openAiPixel";
 
 export type FunnelEvent =
   | "publicar_click"
@@ -201,7 +206,26 @@ const sendMeta = (
   );
 };
 
-/** Envía un evento a Meta (si hay consentimiento) y al dataLayer. Devuelve el event_id usado. */
+/** ChatGPT Ads solo mide registro, inicio y publicación completada. */
+const sendOpenAi = (
+  event: FunnelEvent,
+  eventId: string,
+  params: Record<string, string | number | boolean>,
+): void => {
+  if (event === "sign_up" && params.new_user === true) {
+    trackOpenAiRegistration(eventId);
+    return;
+  }
+  if (event === "publicar_inicio") {
+    trackOpenAiCustomEvent(OPENAI_CUSTOM_EVENT.PUBLISH_STARTED, eventId);
+    return;
+  }
+  if (event === "anuncio_publicado") {
+    trackOpenAiCustomEvent(OPENAI_CUSTOM_EVENT.PUBLISHED, eventId);
+  }
+};
+
+/** Envía un evento a Meta y ChatGPT Ads (si hay consentimiento) y al dataLayer. Devuelve el event_id usado. */
 export const track = (
   event: FunnelEvent,
   params: Record<string, string | number | boolean | undefined> = {},
@@ -235,6 +259,7 @@ export const track = (
   }
 
   sendMeta(event, eventId, safeParams);
+  sendOpenAi(event, eventId, safeParams);
   pushDataLayer(event, eventId, safeParams);
 
   return eventId;

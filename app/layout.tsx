@@ -11,10 +11,7 @@ import { Metadata } from "next";
 import { LazyMobileNavbar } from "@/components/home/lazyImports/LazyMobileNavbar";
 import { LazyCookieConsentBanner } from "@/components/home/lazyImports/LazyCookieConsentBanner";
 import { LazyThirdPartyLibraries } from "@/components/home/lazyImports/LazyThirdPartyLibraries";
-import { NavbarPublishButton } from "@/components/navbar";
-import { HiPlus } from "react-icons/hi";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+
 
 const inter = Inter({
   subsets: ["latin"],

@@ -8,6 +8,7 @@
 
 import { ensureClarityLoaded } from "@/lib/analytics/loadClarity";
 import { ensureMetaPixelLoaded } from "@/lib/analytics/loadMetaPixel";
+import { ensureOpenAiPixelLoaded } from "@/lib/analytics/loadOpenAiPixel";
 
 export interface ConsentPreferences {
   /** Medición de uso del sitio (GA4). */
@@ -109,6 +110,8 @@ export const applyConsent = (preferences: ConsentPreferences): void => {
 
   if (!preferences.marketing) {
     window.fbq?.("consent", "revoke");
+    // También borra las cookies __oppref/__obref de ChatGPT Ads.
+    window.oaiq?.("consent", false);
     return;
   }
 
@@ -116,4 +119,8 @@ export const applyConsent = (preferences: ConsentPreferences): void => {
     window.fbq?.("consent", "grant");
     window.fbq?.("track", "PageView");
   });
+
+  // El stub encola `consent true` aunque el script aún no haya cargado.
+  void ensureOpenAiPixelLoaded().catch(() => undefined);
+  window.oaiq?.("consent", true);
 };

@@ -12,6 +12,9 @@ export interface MetaFbqFunction {
   push?: MetaFbqFunction;
 }
 
+/** `oaiq` de ChatGPT Ads: init, consent y measure. */
+export type OpenAiPixelFunction = (...args: unknown[]) => void;
+
 export interface ClarityFunction {
   (...args: unknown[]): void;
   q?: unknown[];
@@ -23,6 +26,7 @@ declare global {
     fbq?: MetaFbqFunction;
     _fbq?: MetaFbqFunction;
     clarity?: ClarityFunction;
+    oaiq?: OpenAiPixelFunction;
   }
 }
 
