@@ -1,34 +1,35 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Store } from "lucide-react";
 
 import { ChatVehicleThumb } from "@/components/chat/components/ChatVehicleThumb";
 import {
   canOpenChatVehicleDetail,
   getChatVehicleStatusLabel,
 } from "@/components/chat/utils/getChatVehicleStatusLabel";
+import { buttonVariants } from "@/components/ui/button";
 import { formatEuros, formatKilometers } from "@/lib/format/number";
+import { cn } from "@/lib/utils";
 import type { ChatVehicleSummary } from "@/interfaces/chat.interface";
 
 interface ChatVehicleContextBarProps {
   vehicle: ChatVehicleSummary;
 }
 
-/** Contexto del anuncio sobre el que trata la conversación. */
+/** Contexto del anuncio de la conversación, con accesos al anuncio y al concesionario. */
 export const ChatVehicleContextBar = ({ vehicle }: ChatVehicleContextBarProps) => {
   const statusLabel = getChatVehicleStatusLabel(vehicle);
   const canOpenDetail = canOpenChatVehicleDetail(vehicle);
+  const dealership = vehicle.dealership ?? null;
+  const vehicleHref = `/vehiculo/${vehicle.id}`;
   const details = [
     vehicle.price !== null ? formatEuros(vehicle.price) : null,
     vehicle.mileage !== null ? formatKilometers(vehicle.mileage) : null,
   ].filter((value): value is string => Boolean(value));
 
-  const content = (
+  const summary = (
     <>
       <ChatVehicleThumb vehicle={vehicle} size="md" muted={Boolean(statusLabel)} />
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          Conversación sobre
-        </p>
         <p className="truncate text-sm font-semibold text-foreground">
           {vehicle.title}
         </p>
@@ -51,32 +52,65 @@ export const ChatVehicleContextBar = ({ vehicle }: ChatVehicleContextBarProps) =
             </span>
           ) : null}
         </div>
+        {dealership ? (
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            <Store className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{dealership.name}</span>
+          </p>
+        ) : null}
       </div>
-      {canOpenDetail ? (
-        <span className="hidden shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors group-hover:bg-primary/10 sm:inline-flex">
-          Ver anuncio
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </span>
-      ) : null}
     </>
   );
 
-  const containerClass =
-    "group flex items-center gap-3 rounded-xl border bg-muted/40 p-2 pr-3";
-
-  if (!canOpenDetail) {
-    return <div className={containerClass}>{content}</div>;
-  }
-
   return (
-    <Link
-      href={`/vehiculo/${vehicle.id}`}
-      target="_blank"
-      rel="noopener"
-      className={`${containerClass} transition-colors hover:border-primary/30 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
-      aria-label={`Ver anuncio ${vehicle.title}`}
-    >
-      {content}
-    </Link>
+    <div className="flex flex-col gap-2 rounded-xl border bg-muted/40 p-2 sm:flex-row sm:items-center sm:pr-3">
+      {canOpenDetail ? (
+        <Link
+          href={vehicleHref}
+          target="_blank"
+          rel="noopener"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          aria-label={`Ver anuncio ${vehicle.title}`}
+        >
+          {summary}
+        </Link>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3">{summary}</div>
+      )}
+
+      {canOpenDetail || dealership ? (
+        <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-stretch lg:flex-row lg:items-center">
+          {canOpenDetail ? (
+            <Link
+              href={vehicleHref}
+              target="_blank"
+              rel="noopener"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "flex-1 justify-center text-primary hover:text-primary sm:flex-none",
+              )}
+            >
+              Ver anuncio
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          ) : null}
+          {dealership ? (
+            <Link
+              href={`/concesionario/${dealership.slug}`}
+              target="_blank"
+              rel="noopener"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "flex-1 justify-center sm:flex-none",
+              )}
+              aria-label={`Ver concesionario ${dealership.name}`}
+            >
+              <Store className="size-3.5" aria-hidden />
+              Ver concesionario
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 };

@@ -53,6 +53,14 @@ export interface ChatTicketSummary {
   status: import("./ticket.interface").TicketStatus;
 }
 
+/** Concesionario que publica el anuncio del chat. */
+export interface ChatVehicleDealershipSummary {
+  id: string;
+  slug: string;
+  name: string;
+  avatar_url: string | null;
+}
+
 /** Resumen del anuncio sobre el que trata el chat. */
 export interface ChatVehicleSummary {
   id: string;
@@ -62,6 +70,8 @@ export interface ChatVehicleSummary {
   mileage: number | null;
   status: import("./vehicle.interface").StatusVehicle | "draft";
   is_deleted: boolean;
+  /** `null` si lo publica un particular. */
+  dealership?: ChatVehicleDealershipSummary | null;
 }
 
 export interface ChatListItem {

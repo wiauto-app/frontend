@@ -84,6 +84,7 @@ export const VEHICLE_HIGHLIGHT_SPEC_LABELS = [
   "Combustible",
   "Transmisión",
   "Potencia",
+  "Ubicación",
 ] as const;
 
 export type VehicleHighlightSpecLabel =
@@ -92,12 +93,23 @@ export type VehicleHighlightSpecLabel =
 const isHighlightSpecLabel = (label: string): label is VehicleHighlightSpecLabel =>
   (VEHICLE_HIGHLIGHT_SPEC_LABELS as readonly string[]).includes(label);
 
+/** Provincia del anuncio (o municipio si no hay provincia) para el badge de ubicación. */
+export const getVehicleLocationLabel = (vehicle: Vehicle): string | null => {
+  const address = vehicle.address_details;
+  const label = address?.province?.trim() || address?.municipality?.trim();
+  return label || null;
+};
+
 export const buildVehicleHighlightSpecs = (
   vehicle: Vehicle,
 ): VehicleDetailSpec[] => {
   const by_label = new Map(
     buildVehicleTechnicalSpecs(vehicle).map((spec) => [spec.label, spec]),
   );
+  const location = getVehicleLocationLabel(vehicle);
+  if (location) {
+    by_label.set("Ubicación", { label: "Ubicación", value: location });
+  }
 
   return VEHICLE_HIGHLIGHT_SPEC_LABELS.flatMap((label) => {
     const spec = by_label.get(label);
