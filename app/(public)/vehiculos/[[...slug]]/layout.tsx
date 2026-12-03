@@ -8,6 +8,7 @@ import { BuyAssistantBannerCard } from "../components/buyAssistantBannerCard";
 import { ListingContainer } from "../components/listingContainer";
 import { VehiclesFilters } from "../components/VehiclesFilters";
 import { FiltersLoading } from "../components/filtersLoading";
+import { LoadingComponent } from "@/components/ui/loadingComponent";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -37,7 +38,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <VehiclesFilters />
               </Suspense>
             </aside>
-            <div className="relative overflow-y-auto pb-10">{children}</div>
+
+            <div className="relative overflow-y-auto pb-10 flex-1">
+              {children}
+            </div>
           </ListingContainer>
         </HeroSearchFiltersProvider>
       </VehiclesListingShell>
