@@ -3,7 +3,6 @@ export const PROACTIVE_ALERT_GROUP = {
   VISIBILITY: "visibility",
   LEADS: "leads",
   FEATURED: "featured",
-  SUMMARY: "summary",
 } as const;
 
 export type ProactiveAlertGroup =
@@ -23,20 +22,10 @@ export const PROACTIVE_ALERT_GROUP_LABELS: Record<ProactiveAlertGroup, string> =
     visibility: "Visibilidad",
     leads: "Leads",
     featured: "Destacados",
-    summary: "Resumen",
   };
 
 /** Catálogo fase 1 (alineado con el backend planificado). */
 export const PROACTIVE_ALERT_CATALOG: ProactiveAlertCatalogItem[] = [
-  // TODO: alerta "pocas visitas" desactivada temporalmente.
-  // {
-  //   type: "stale_low_views",
-  //   label: "Pocas visitas tras publicar",
-  //   description:
-  //     "Tu anuncio lleva tiempo publicado con visitas por debajo de tu segmento y te sugerimos un precio más competitivo.",
-  //   group: PROACTIVE_ALERT_GROUP.VISIBILITY,
-  //   cooldown_days: 7,
-  // },
   {
     type: "price_above_market",
     label: "Precio por encima del mercado",
@@ -77,22 +66,6 @@ export const PROACTIVE_ALERT_CATALOG: ProactiveAlertCatalogItem[] = [
     cooldown_days: null,
   },
   {
-    type: "views_no_leads",
-    label: "Visitas sin contactos",
-    description:
-      "Tu anuncio recibe visitas pero no genera leads; revisa precio o fotos.",
-    group: PROACTIVE_ALERT_GROUP.VISIBILITY,
-    cooldown_days: 14,
-  },
-  {
-    type: "views_drop",
-    label: "Caída de visitas",
-    description:
-      "Las visitas de la semana han bajado de forma notable respecto a la anterior.",
-    group: PROACTIVE_ALERT_GROUP.VISIBILITY,
-    cooldown_days: 7,
-  },
-  {
     type: "listing_health_low",
     label: "Salud del anuncio baja",
     description:
@@ -115,20 +88,10 @@ export const PROACTIVE_ALERT_CATALOG: ProactiveAlertCatalogItem[] = [
     group: PROACTIVE_ALERT_GROUP.FEATURED,
     cooldown_days: null,
   },
-  {
-    type: "weekly_summary",
-    label: "Resumen semanal",
-    description:
-      "Cada lunes, un resumen de visitas, contactos y leads muy interesados.",
-    group: PROACTIVE_ALERT_GROUP.SUMMARY,
-    cooldown_days: null,
-  },
 ];
 
 /** Tipos ocultos temporalmente aunque el backend los devuelva en el catálogo. */
-export const DISABLED_PROACTIVE_ALERT_TYPES: ReadonlySet<string> = new Set([
-  "stale_low_views",
-]);
+export const DISABLED_PROACTIVE_ALERT_TYPES: ReadonlySet<string> = new Set<string>();
 
 export const isProactiveAlertTypeEnabled = (type: string): boolean =>
   !DISABLED_PROACTIVE_ALERT_TYPES.has(type);
@@ -138,7 +101,6 @@ export const PROACTIVE_ALERT_GROUP_ORDER: ProactiveAlertGroup[] = [
   PROACTIVE_ALERT_GROUP.VISIBILITY,
   PROACTIVE_ALERT_GROUP.LEADS,
   PROACTIVE_ALERT_GROUP.FEATURED,
-  PROACTIVE_ALERT_GROUP.SUMMARY,
 ];
 
 export const defaultEnabledProactiveAlertTypes = (): string[] =>

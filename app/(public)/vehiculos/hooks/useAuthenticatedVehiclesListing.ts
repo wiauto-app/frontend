@@ -14,8 +14,17 @@ interface UseAuthenticatedVehiclesListingParams {
   initialVehicles: VehicleListItem[];
   initialTotal: number;
   /**
+   * Params del request. Por defecto, los filtros de la URL (lista plana).
+   * Con listado dividido: `grid` o `featured` de `buildSplitListingParams`.
+   * Debe ser referencialmente estable entre renders (p. ej. memoizado).
+   */
+  params?: FindAllVehiclesParams;
+  /** `false` desactiva el refetch autenticado (p. ej. sin carrusel). */
+  enabled?: boolean;
+  /**
    * Registra la búsqueda en el historial del usuario (`x-record-search: 1`).
-   * Solo el listado principal `/vehiculos`; nunca escaparates de concesionario.
+   * Solo el grid del listado principal `/vehiculos`; nunca el carrusel ni
+   * escaparates de concesionario.
    */
   recordSearch?: boolean;
 }
@@ -33,32 +42,38 @@ interface UseAuthenticatedVehiclesListingResult {
  * (`vehicleService.vehicles.findAll` → cookies/JWT) sin depender de esa cache
  * para descartes y para que el backend reciba `profile_id` (p. ej. listados con
  * `models_slugs` y alertas proactivas a owners premium).
+ *
+ * Se instancia una vez por lista (grid y carrusel): cada instancia mantiene su
+ * propio total y un descarte solo decrementa la lista que contenía el vehículo.
  */
 export const useAuthenticatedVehiclesListing = ({
   initialVehicles,
   initialTotal,
+  params,
+  enabled = true,
   recordSearch = false,
 }: UseAuthenticatedVehiclesListingParams): UseAuthenticatedVehiclesListingResult => {
   const { isAuthenticated, isLoading: isAuthLoading } = useUser();
   const { filters } = useVehiclesListingFilters();
-  const filtersQueryKey = useMemo(
-    () => buildVehiclesQueryString(filters),
-    [filters],
+  const requestParams = params ?? filters;
+  const requestQueryKey = useMemo(
+    () => buildVehiclesQueryString(requestParams),
+    [requestParams],
   );
   const [vehicles, setVehicles] = useState(initialVehicles);
   const [total, setTotal] = useState(initialTotal);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && enabled) {
       return;
     }
     setVehicles(initialVehicles);
     setTotal(initialTotal);
-  }, [initialVehicles, initialTotal, isAuthenticated]);
+  }, [initialVehicles, initialTotal, isAuthenticated, enabled]);
 
   useEffect(() => {
-    if (isAuthLoading || !isAuthenticated) {
+    if (!enabled || isAuthLoading || !isAuthenticated) {
       return;
     }
 
@@ -67,7 +82,7 @@ export const useAuthenticatedVehiclesListing = ({
     const refresh = async () => {
       setIsRefreshing(true);
       try {
-        const response = await vehicleService.vehicles.findAll(filters, {
+        const response = await vehicleService.vehicles.findAll(requestParams, {
           recordSearch,
         });
         if (cancelled || !response.ok || !response.data) {
@@ -88,7 +103,10 @@ export const useAuthenticatedVehiclesListing = ({
     return () => {
       cancelled = true;
     };
-  }, [filters, isAuthenticated, isAuthLoading, filtersQueryKey, recordSearch]);
+    // `requestQueryKey` es la identidad del request: evita refetch si cambia
+    // solo la referencia de `requestParams`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, isAuthenticated, isAuthLoading, requestQueryKey, recordSearch]);
 
   const handleDismissed = useCallback((vehicleId: string) => {
     setVehicles((current) => {
@@ -105,6 +123,6 @@ export const useAuthenticatedVehiclesListing = ({
     total,
     isRefreshing,
     handleDismissed,
-    filters,
+    filters: requestParams,
   };
 };

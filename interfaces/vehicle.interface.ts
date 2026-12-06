@@ -349,7 +349,11 @@ export interface FindAllVehiclesParams {
   page?: number;
   limit?: number;
   query?: string;
-  order_by?: string;
+  /**
+   * Campo de orden del backend (`created_at`, `price`, …) o `"featured"`
+   * (boost de destacado + rotación horaria; ignora `order_direction`).
+   */
+  order_by?: "featured" | (string & {});
   order_direction?: "ASC" | "DESC";
   condition?: ConditionVehicle;
   type_slug?: string;

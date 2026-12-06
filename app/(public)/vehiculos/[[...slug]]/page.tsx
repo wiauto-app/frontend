@@ -4,6 +4,7 @@ import { permanentRedirect } from "next/navigation";
 import { ActiveFilters } from "../components/activeFilters";
 import { VehiclesPageContent } from "../components/VehiclesPageContent";
 import { findAllVehicles } from "./services/findAllVehicles.server";
+import { buildSplitListingParams } from "../utils/buildSplitListingParams";
 import { toUrlSearchParams } from "./utils/toUrlSearchParams";
 import {
   normalizeVehicleListingHref,
@@ -21,9 +22,29 @@ import {
 import { FiltersTitle } from "../components/filtersTitle";
 import { SHOW_MAP_KEY } from "./constants/filterKeys.constants";
 import { DirectionalTransition } from "@/components/view-transitions/directional-transition";
+import type { FindAllVehiclesParams } from "@/interfaces/vehicle.interface";
 
 /** Listados con menos de 2 resultados se tratan como thin content. */
 const THIN_LISTING_RESULT_THRESHOLD = 2;
+
+/**
+ * Grid (regulares, paginado) y carrusel (destacados) en paralelo. Memoizado vía
+ * `findAllVehicles` (React `cache()`), así `generateMetadata` y la página
+ * comparten los mismos requests.
+ */
+const findSplitListing = async (filters: FindAllVehiclesParams) => {
+  const split = buildSplitListingParams(filters);
+  const [grid, featured] = await Promise.all([
+    findAllVehicles(split.grid),
+    split.featured ? findAllVehicles(split.featured) : null,
+  ]);
+
+  return {
+    grid,
+    featured,
+    combinedTotal: grid.total + (featured?.total ?? 0),
+  };
+};
 
 export async function generateMetadata(props: {
   params: Promise<{ slug?: string[] }>;
@@ -44,7 +65,7 @@ export async function generateMetadata(props: {
 
   const filters = parseVehicleListingUrl(slug_segments, url_search_params);
   const [listing, activeFilters] = await Promise.all([
-    findAllVehicles(filters),
+    findSplitListing(filters),
     activeFiltersService.getActiveFilters(filters),
   ]);
 
@@ -52,7 +73,8 @@ export async function generateMetadata(props: {
 
   return buildVehicleListingMetadata(activeFilters.title, {
     canonical: `${FRONTEND_URL}${canonicalPath}`,
-    noindex: !isIndexable || listing.total < THIN_LISTING_RESULT_THRESHOLD,
+    noindex:
+      !isIndexable || listing.combinedTotal < THIN_LISTING_RESULT_THRESHOLD,
   });
 }
 
@@ -67,8 +89,8 @@ export default async function VehiclesListingPage(props: {
 
   const filters = parseVehicleListingUrl(slug_segments, url_search_params);
 
-  const [listing, activeFilters] = await Promise.all([
-    findAllVehicles(filters),
+  const [{ grid, featured }, activeFilters] = await Promise.all([
+    findSplitListing(filters),
     activeFiltersService.getActiveFilters(filters),
   ]);
   const isMapVisible = search_params[SHOW_MAP_KEY] === "true";
@@ -77,20 +99,26 @@ export default async function VehiclesListingPage(props: {
 
   return (
     <>
+      {/* ItemList solo con el grid paginado: el carrusel se repite en todas las páginas. */}
       <JsonLdScript
         data={buildVehicleListingJsonLd({
           title: listingCopy.title,
           description: listingCopy.description,
           canonicalUrl: `${FRONTEND_URL}${canonicalPath}`,
-          vehicles: listing.data,
-          page: listing.page,
-          limit: listing.limit,
+          vehicles: grid.data,
+          page: grid.page,
+          limit: grid.limit,
         })}
       />
       <DirectionalTransition>
           <VehiclesPageContent
-            vehicles={listing.data}
-            total={listing.total}
+            vehicles={grid.data}
+            total={grid.total}
+            featured={
+              featured
+                ? { vehicles: featured.data, total: featured.total }
+                : undefined
+            }
             isMapVisible={isMapVisible}
             titleNode={<FiltersTitle title={activeFilters.title} />}
             activeFiltersNode={<ActiveFilters activeFilters={activeFilters} />}

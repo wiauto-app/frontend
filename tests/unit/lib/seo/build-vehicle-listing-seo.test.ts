@@ -110,4 +110,31 @@ describe("buildVehicleListingJsonLd", () => {
       },
     ]);
   });
+
+  it("con listado dividido usa solo el grid: posiciones de la página 3 sin contar el carrusel", () => {
+    const grid_vehicles = [
+      buildVehicle("reg-25", "Seat", "Ibiza"),
+      buildVehicle("reg-26", "Kia", "Ceed"),
+    ];
+
+    const jsonLd = buildVehicleListingJsonLd({
+      title: "Coches de segunda mano y ocasión | WiAuto",
+      description: "Coches de segunda mano y ocasión en WiAuto.",
+      canonicalUrl: "https://wiauto.test/vehiculos",
+      page: 3,
+      limit: 12,
+      vehicles: grid_vehicles,
+    });
+
+    expect(jsonLd.numberOfItems).toBe(2);
+    expect(
+      jsonLd.itemListElement.map((item: { position: number }) => item.position),
+    ).toEqual([25, 26]);
+    expect(
+      jsonLd.itemListElement.map((item: { url: string }) => item.url),
+    ).toEqual([
+      "https://wiauto.test/vehiculo/reg-25",
+      "https://wiauto.test/vehiculo/reg-26",
+    ]);
+  });
 });

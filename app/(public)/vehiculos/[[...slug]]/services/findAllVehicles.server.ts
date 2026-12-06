@@ -1,10 +1,11 @@
-import { ENVIRONMENT } from "@/constants";
+import { cache } from "react";
+
 import type {
   FindAllVehiclesParams,
   VehicleListItem,
 } from "@/interfaces/vehicle.interface";
 import { apiGet } from "@/lib/api";
-import { CACHE_ONE_HOUR } from "@/constants/cache.constants";
+import { buildVehiclesQueryString } from "@/lib/vehicles/build-vehicles-query-params";
 
 export interface VehiclesListingResult {
   data: VehicleListItem[];
@@ -12,6 +13,15 @@ export interface VehiclesListingResult {
   page: number;
   limit: number;
 }
+
+/**
+ * Memoizado por request con React `cache()` y clave = query string, para que
+ * `generateMetadata` y la página compartan las mismas llamadas (grid + carrusel)
+ * aunque construyan objetos de params distintos.
+ */
+const fetchVehiclesListing = cache((query: string) =>
+  apiGet<VehiclesListingResult>(`/v1/vehicles${query}`, undefined, 0),
+);
 
 export const findAllVehicles = async (
   params: FindAllVehiclesParams,
@@ -24,10 +34,8 @@ export const findAllVehicles = async (
   };
 
   try {
-    const response = await apiGet<VehiclesListingResult>(
-      "/v1/vehicles",
-      params as Record<string, unknown>,
-      0,
+    const response = await fetchVehiclesListing(
+      buildVehiclesQueryString(params),
     );
     if (!response.ok) {
       console.log(response);
