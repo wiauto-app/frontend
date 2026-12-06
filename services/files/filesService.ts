@@ -19,6 +19,11 @@ import type { ApiResponse } from "@/lib/api";
 import { toast } from "sonner";
 import axios from "axios";
 import { API_URL } from "@/constants";
+import {
+  prepareImageForUpload,
+  UPLOAD_AVATAR_MAX_LONG_SIDE,
+  UPLOAD_IMAGE_MAX_LONG_SIDE,
+} from "@/lib/images/prepare-image-for-upload";
 export type BucketName =
   | "files"
   | "vehicles-videos"
@@ -303,8 +308,20 @@ export const filesService = {
   },
 
   async uploadFile(
-    uploadFileDto: UploadFileDto,
+    rawUploadFileDto: UploadFileDto,
   ): Promise<{ path: string | null }> {
+    // Mismo formato que el original: el `file_key` (extensión) y el
+    // `content_type` ya los calculó quien llama a partir del archivo original.
+    const uploadFileDto: UploadFileDto = {
+      ...rawUploadFileDto,
+      file: await prepareImageForUpload(rawUploadFileDto.file, {
+        maxLongSide:
+          rawUploadFileDto.bucket_name === "profile-images"
+            ? UPLOAD_AVATAR_MAX_LONG_SIDE
+            : UPLOAD_IMAGE_MAX_LONG_SIDE,
+        keepFormat: true,
+      }),
+    };
     const content_type =
       uploadFileDto.content_type ??
       filesService.normalize_chat_attachment_content_type(uploadFileDto.file) ??
@@ -471,7 +488,12 @@ export const filesService = {
     return filesService.normalize_chat_attachment_content_type(file);
   },
 
-  async uploadChatAttachment(file: File): Promise<{ path: string | null }> {
+  async uploadChatAttachment(rawFile: File): Promise<{ path: string | null }> {
+    // Mismo formato: el composer envía el MIME original en los metadatos.
+    const file = await prepareImageForUpload(rawFile, {
+      maxLongSide: UPLOAD_IMAGE_MAX_LONG_SIDE,
+      keepFormat: true,
+    });
     const content_type =
       filesService.normalize_chat_attachment_content_type(file);
     if (!content_type) {

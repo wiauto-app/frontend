@@ -49,6 +49,13 @@ import {
   createVehicleImagePreviewUrl,
   fileNeedsClientHeicPreview,
 } from "@/lib/vehicle-images/create-vehicle-image-preview-url";
+import { createConcurrencyLimiter } from "@/lib/async/concurrency-limiter";
+import {
+  prepareImageForUpload,
+  UPLOAD_IMAGE_MAX_LONG_SIDE,
+} from "@/lib/images/prepare-image-for-upload";
+
+const MAX_CONCURRENT_IMAGE_UPLOADS = 3;
 
 /** Alineado con `media.constants` del backend (temp upload / galería). */
 const allowed_vehicle_image_mimes = [
@@ -321,6 +328,9 @@ export const ImagesForm = ({
    * que terminase las haría desaparecer del formulario.
    */
   const in_flight_uploads_ref = useRef(0);
+
+  /** Máximo de subidas simultáneas: el resto espera en cola con su preview visible. */
+  const upload_limiter_ref = useRef(createConcurrencyLimiter(MAX_CONCURRENT_IMAGE_UPLOADS));
 
   useEffect(() => {
     if (in_flight_uploads_ref.current > 0) return;
@@ -742,9 +752,16 @@ export const ImagesForm = ({
    * Sube una imagen usando el nuevo flujo: signed URL → PUT → confirm → commit upload_id.
    */
   const run_upload = useCallback(
-    async (temp_key: string, file: File) => {
-      in_flight_uploads_ref.current += 1;
+    async (temp_key: string, original_file: File) => {
+      // El contador se incrementa al encolar (handleAddedFiles) para que las
+      // subidas en espera también protejan `value_ref`.
       try {
+        // 0. Reducir y recomprimir en el navegador (sin GPS); si el navegador no
+        //    puede decodificarla (p. ej. HEIC fuera de Safari) se sube el original.
+        const file = await prepareImageForUpload(original_file, {
+          maxLongSide: UPLOAD_IMAGE_MAX_LONG_SIDE,
+        });
+
         // 1. Solicitar signed URL + upload_id
         const resolved_mime_type = infer_mime_type_from_file(file);
 
@@ -764,7 +781,7 @@ export const ImagesForm = ({
               item.temp_key === temp_key ? { ...item, status: "failed" } : item,
             ),
           );
-          toast.error(`No se pudo iniciar la subida de ${file.name}`);
+          toast.error(`No se pudo iniciar la subida de ${original_file.name}`);
           return;
         }
 
@@ -797,7 +814,7 @@ export const ImagesForm = ({
               item.temp_key === temp_key ? { ...item, status: "failed" } : item,
             ),
           );
-          toast.error(`No se pudo subir ${file.name}`);
+          toast.error(`No se pudo subir ${original_file.name}`);
           return;
         }
 
@@ -824,7 +841,7 @@ export const ImagesForm = ({
               item.temp_key === temp_key ? { ...item, status: "failed" } : item,
             ),
           );
-          toast.error(`No se pudo confirmar ${file.name}`);
+          toast.error(`No se pudo confirmar ${original_file.name}`);
           return;
         }
 
@@ -868,7 +885,7 @@ export const ImagesForm = ({
           ),
         );
 
-        toast.error(`No se pudo subir ${file.name}`);
+        toast.error(`No se pudo subir ${original_file.name}`);
       } finally {
         in_flight_uploads_ref.current -= 1;
       }
@@ -948,7 +965,8 @@ export const ImagesForm = ({
           );
         })();
 
-        void run_upload(item.temp_key, item.file);
+        in_flight_uploads_ref.current += 1;
+        void upload_limiter_ref.current(() => run_upload(item.temp_key, item.file));
       });
     },
     [run_upload, maxImages],
