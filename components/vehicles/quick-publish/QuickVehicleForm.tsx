@@ -17,9 +17,11 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createQuickVehicleDefaultValues,
+  quickVehicleFreeSchema,
   quickVehicleSchema,
   type QuickVehicleSchema,
 } from "@/components/vehicles/schemas/quick-vehicle.schema";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { vehiclesService } from "@/components/vehicles/services/vehiclesService";
 import { mapVehicleDetailToQuickFormValues } from "@/components/vehicles/utils/mapVehicleDetailToQuickFormValues";
 import { mapAppraisalToQuickFormValues } from "@/components/vehicles/utils/mapAppraisalToQuickFormValues";
@@ -34,7 +36,6 @@ import {
 import { ReferralCaptureOnMount } from "@/components/referrals/ReferralCaptureOnMount";
 import { isValidReturnPath } from "@/lib/auth/authReturnTo";
 import {
-  QUICK_VEHICLE_STEP_IDS,
   QUICK_VEHICLE_STEP_QUERY_PARAM,
   QUICK_VEHICLE_SUBMIT_ATTR,
 } from "./quick-vehicle-wizard.constants";
@@ -69,6 +70,15 @@ const getCurrentReturnTo = (): string | undefined => {
   return isValidReturnPath(path) ? path : undefined;
 };
 
+const premiumQuickVehicleResolver = standardSchemaResolver(
+  quickVehicleSchema,
+) as Resolver<QuickVehicleSchema>;
+
+/** Sin rango premium, los campos ocultos no pueden bloquear la publicación. */
+const freeQuickVehicleResolver = standardSchemaResolver(
+  quickVehicleFreeSchema,
+) as Resolver<QuickVehicleSchema>;
+
 interface QuickVehicleFormProps {
   vehicleId?: string;
   redirectTo?: string;
@@ -97,6 +107,22 @@ export const QuickVehicleForm = ({
   const autoPublishStartedRef = useRef(false);
   const publishAuthTrackedRef = useRef(false);
   const dealershipPrefillAppliedRef = useRef(false);
+  const { hasPremiumPublishFields } = useEntitlements();
+  // El resolver lee el rango vigente (cambia al iniciar sesión, p. ej.).
+  const hasPremiumPublishFieldsRef = useRef(hasPremiumPublishFields);
+
+  useEffect(() => {
+    hasPremiumPublishFieldsRef.current = hasPremiumPublishFields;
+  }, [hasPremiumPublishFields]);
+
+  const quickVehicleResolver: Resolver<QuickVehicleSchema> = (
+    values,
+    context,
+    options,
+  ) =>
+    hasPremiumPublishFieldsRef.current
+      ? premiumQuickVehicleResolver(values, context, options)
+      : freeQuickVehicleResolver(values, context, options);
 
   const { data: vehicleDetail, isLoading: isLoadingVehicle } = useQuery({
     queryKey: ["vehicle", vehicleId],
@@ -115,9 +141,7 @@ export const QuickVehicleForm = ({
   });
 
   const form = useForm<QuickVehicleSchema>({
-    resolver: standardSchemaResolver(
-      quickVehicleSchema,
-    ) as Resolver<QuickVehicleSchema>,
+    resolver: quickVehicleResolver,
     defaultValues: { ...createQuickVehicleDefaultValues },
     mode: "onChange",
   });
@@ -402,12 +426,17 @@ export const QuickVehicleForm = ({
     form.reset(freshValues);
 
     if (typeof window !== "undefined") {
+      // Formulario de un solo paso: `?step` (legacy) ya no aplica.
       const params = new URLSearchParams(window.location.search);
-      params.set(
-        QUICK_VEHICLE_STEP_QUERY_PARAM,
-        String(QUICK_VEHICLE_STEP_IDS.photos),
-      );
-      router.replace(`${window.location.pathname}?${params.toString()}`);
+      if (params.has(QUICK_VEHICLE_STEP_QUERY_PARAM)) {
+        params.delete(QUICK_VEHICLE_STEP_QUERY_PARAM);
+        const query = params.toString();
+        router.replace(
+          query
+            ? `${window.location.pathname}?${query}`
+            : window.location.pathname,
+        );
+      }
     }
 
     toast.success("Formulario restablecido");

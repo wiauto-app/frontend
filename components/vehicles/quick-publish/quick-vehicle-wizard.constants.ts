@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgePercent, Car, ImageIcon, ListChecks } from "lucide-react";
+import { Car } from "lucide-react";
 
 import type { FieldErrors } from "react-hook-form";
 
@@ -17,15 +17,20 @@ export const QUICK_VEHICLE_STEP_QUERY_PARAM = "step";
 /** Marca el único botón que puede publicar (evita submit por Enter en inputs). */
 export const QUICK_VEHICLE_SUBMIT_ATTR = "data-quick-vehicle-submit";
 
-/** Ids estables (van en `?step`); el orden del array define el recorrido. */
+/**
+ * Ids estables que pueden llegar en `?step`. El formulario es de un solo paso
+ * (`data`); el resto son ids legacy que se normalizan a `data`.
+ */
 export const QUICK_VEHICLE_STEP_IDS = {
+  /** Legacy: fotos (ahora dentro de «Datos del anuncio»). */
   photos: 1,
-  /** Datos del anuncio (antes «Coche» + «Contacto»). */
+  /** Único paso: «Datos del anuncio». */
   data: 2,
+  /** Legacy: garantía y financiación. */
   financing: 3,
-  /** Legacy: redirige a `data`. */
+  /** Legacy: contacto. */
   contact: 4,
-  /** Información extra (profesionales). */
+  /** Legacy: información extra. */
   extra: 5,
 } as const;
 
@@ -39,13 +44,7 @@ const TECHNICAL_SHEET_FIELDS: (keyof QuickVehicleSchema)[] = [
   "traction_id",
 ];
 
-const PHOTOS_STEP: QuickVehicleIntroStep = {
-  id: QUICK_VEHICLE_STEP_IDS.photos,
-  name: "Fotos",
-  icon: ImageIcon,
-  fields: ["images", "videos"],
-};
-
+/** Orden = orden visual de las secciones (para enfocar el primer error). */
 const DATA_STEP_FIELDS: (keyof QuickVehicleSchema)[] = [
   "images",
   "videos",
@@ -56,9 +55,27 @@ const DATA_STEP_FIELDS: (keyof QuickVehicleSchema)[] = [
   "catalog_make_id",
   "catalog_model_id",
   "catalog_year_id",
+  // Premium: combustible, carrocería y ficha técnica.
+  "catalog_body_type_id",
+  "catalog_fuel_type_id",
+  "catalog_fuel_can_charge",
+  ...TECHNICAL_SHEET_FIELDS,
   "condition",
   "mileage",
   "price",
+  // Premium: clasificación y equipamiento.
+  "color_id",
+  "category_id",
+  "dgt_label_id",
+  "features_ids",
+  "services_ids",
+  // Premium: garantía y financiación.
+  "offer_financing",
+  "finance_price",
+  "show_first_cuota",
+  "by_brand_warranty",
+  "cuota_ids",
+  "warranty_type_id",
   "publisher_type",
   "lat",
   "lng",
@@ -67,60 +84,9 @@ const DATA_STEP_FIELDS: (keyof QuickVehicleSchema)[] = [
   "show_phone",
   "has_whatsapp",
   "show_review_collab",
+  /** Al final, con el máximo contexto para la IA. */
+  "description",
 ];
-
-const EXTRA_STEP_FIELDS: (keyof QuickVehicleSchema)[] = [
-  "catalog_body_type_id",
-  "catalog_fuel_type_id",
-  "catalog_fuel_can_charge",
-  "color_id",
-  "category_id",
-  "dgt_label_id",
-  ...TECHNICAL_SHEET_FIELDS,
-  "features_ids",
-  "services_ids",
-];
-
-const FINANCING_STEP: QuickVehicleIntroStep = {
-  id: QUICK_VEHICLE_STEP_IDS.financing,
-  name: "Garantía y financiación",
-  icon: BadgePercent,
-  fields: [
-    "offer_financing",
-    "finance_price",
-    "show_first_cuota",
-    "by_brand_warranty",
-    "cuota_ids",
-    "warranty_type_id",
-    /** Al final del recorrido, con el máximo contexto para la IA. */
-    "description",
-  ],
-};
-
-/** Asegura que `description` solo valide en el último paso disponible. */
-export const withDescriptionOnLastStep = (
-  steps: QuickVehicleIntroStep[],
-): QuickVehicleIntroStep[] => {
-  if (steps.length === 0) {
-    return steps;
-  }
-
-  return steps.map((step, index) => {
-    const fieldsWithoutDescription = step.fields.filter(
-      (field) => field !== "description",
-    );
-    const isLast = index === steps.length - 1;
-
-    if (!isLast) {
-      return { ...step, fields: fieldsWithoutDescription };
-    }
-
-    return {
-      ...step,
-      fields: [...fieldsWithoutDescription, "description"],
-    };
-  });
-};
 
 const DATA_STEP: QuickVehicleIntroStep = {
   id: QUICK_VEHICLE_STEP_IDS.data,
@@ -129,40 +95,21 @@ const DATA_STEP: QuickVehicleIntroStep = {
   fields: DATA_STEP_FIELDS,
 };
 
-const EXTRA_STEP: QuickVehicleIntroStep = {
-  id: QUICK_VEHICLE_STEP_IDS.extra,
-  name: "Información extra",
-  icon: ListChecks,
-  fields: EXTRA_STEP_FIELDS,
-};
+/** Un único paso para todos los usuarios; las secciones premium se ocultan sin rango. */
+export const QUICK_VEHICLE_WIZARD_STEPS: QuickVehicleIntroStep[] = [DATA_STEP];
 
-/** Web: fotos van dentro de «Datos». Profesional: + extra + financiación. */
-export const QUICK_VEHICLE_WIZARD_STEPS: QuickVehicleIntroStep[] = [
-  DATA_STEP,
-  EXTRA_STEP,
-  FINANCING_STEP,
-];
-
-/** Paso de medios legacy (solo normalización de URL `?step=1`). */
-export const QUICK_VEHICLE_PHOTOS_STEP = PHOTOS_STEP;
+export const QUICK_VEHICLE_DATA_STEP = DATA_STEP;
 
 export const QUICK_VEHICLE_INTRO_STEPS = QUICK_VEHICLE_WIZARD_STEPS;
 
 export const QUICK_VEHICLE_EDIT_STEPS = QUICK_VEHICLE_WIZARD_STEPS;
 
-export const isSubscriberOnlyQuickVehicleStep = (stepId: number): boolean =>
-  stepId === QUICK_VEHICLE_STEP_IDS.financing ||
-  stepId === QUICK_VEHICLE_STEP_IDS.extra;
-
-/** Pasos antiguos en URL → paso actual. */
+/** Cualquier paso conocido (legacy incluido) en URL → paso único `data`. */
 export const normalizeQuickVehicleStepId = (stepId: number): number => {
-  if (stepId === QUICK_VEHICLE_STEP_IDS.contact) {
-    return QUICK_VEHICLE_STEP_IDS.data;
-  }
-  if (stepId === QUICK_VEHICLE_STEP_IDS.photos) {
-    return QUICK_VEHICLE_STEP_IDS.data;
-  }
-  return stepId;
+  const isKnownStep = Object.values(QUICK_VEHICLE_STEP_IDS).some(
+    (knownId) => knownId === stepId,
+  );
+  return isKnownStep ? QUICK_VEHICLE_STEP_IDS.data : stepId;
 };
 
 export const QUICK_VEHICLE_FIELD_LABELS: Partial<
@@ -259,25 +206,6 @@ export const findQuickVehicleErrorStep = (
   steps: QuickVehicleIntroStep[] = QUICK_VEHICLE_INTRO_STEPS,
 ): QuickVehicleIntroStep | null =>
   findFirstQuickVehicleErrorField(errors, steps)?.step ?? null;
-
-export const getQuickPublishStepMotivation = (
-  stepIndex: number,
-  totalSteps: number,
-): string => {
-  if (totalSteps <= 1) {
-    return "Fotos, datos y contacto en un solo paso";
-  }
-
-  if (stepIndex <= 0) {
-    return "Fotos, datos del vehículo y contacto";
-  }
-
-  if (stepIndex >= totalSteps - 1) {
-    return "Último paso: ya casi está publicado";
-  }
-
-  return "Tu anuncio está casi listo";
-};
 
 export const parseQuickVehicleStep = (value: string | null): number | null => {
   if (value == null) {

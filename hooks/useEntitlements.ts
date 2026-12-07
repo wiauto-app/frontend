@@ -10,7 +10,9 @@ export const useEntitlements = () => {
   const entitlements = user?.billing_summary?.entitlements ?? {};
   const isPrivileged =
     user?.billing_summary?.source === "admin" || user?.isAdmin === true;
-  const isSubscribed = !!billingSummary?.plan_name
+  const isSubscribed = !!billingSummary?.plan_name;
+  /** Rango premium: secciones avanzadas del formulario de publicación. */
+  const hasPremiumPublishFields = isSubscribed || isPrivileged;
   const has = (feature: string): boolean => {
     if (isPrivileged) {
       return true;
@@ -81,5 +83,6 @@ export const useEntitlements = () => {
     planName: billingSummary?.plan_name ?? null,
     isSubscribed,
     isPrivileged,
+    hasPremiumPublishFields,
   };
 };

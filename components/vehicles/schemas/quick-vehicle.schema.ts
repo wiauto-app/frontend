@@ -210,6 +210,51 @@ const quickVehicleBaseSchema = z.object({
 /** La ficha técnica (incluidos los datos eléctricos) se autocompleta y es opcional. */
 export const quickVehicleSchema = quickVehicleBaseSchema;
 
+/**
+ * Sin rango premium las secciones avanzadas (ficha técnica, clasificación,
+ * equipamiento, garantía/financiación, referencia, estado…) no se muestran.
+ * Un valor inválido en esos campos ocultos (p. ej. `transmission_type` nulo al
+ * editar, o autocompletado fuera de rango) no debe bloquear la publicación:
+ * se sustituye por un valor seguro en lugar de devolver error.
+ * Los campos visibles validan igual que en `quickVehicleSchema`.
+ */
+export const quickVehicleFreeSchema = quickVehicleBaseSchema.extend({
+  ref: quickVehicleBaseSchema.shape.ref.catch(undefined),
+  catalog_body_type_id:
+    quickVehicleBaseSchema.shape.catalog_body_type_id.catch(undefined),
+  catalog_fuel_type_id:
+    quickVehicleBaseSchema.shape.catalog_fuel_type_id.catch(undefined),
+  catalog_fuel_can_charge:
+    quickVehicleBaseSchema.shape.catalog_fuel_can_charge.catch(false),
+  condition: quickVehicleBaseSchema.shape.condition.catch("used"),
+  finance_price: quickVehicleBaseSchema.shape.finance_price.catch(undefined),
+  offer_financing: quickVehicleBaseSchema.shape.offer_financing.catch(false),
+  show_first_cuota: quickVehicleBaseSchema.shape.show_first_cuota.catch(false),
+  by_brand_warranty:
+    quickVehicleBaseSchema.shape.by_brand_warranty.catch(false),
+  show_exact_location:
+    quickVehicleBaseSchema.shape.show_exact_location.catch(false),
+  color_id: quickVehicleBaseSchema.shape.color_id.catch(undefined),
+  category_id: quickVehicleBaseSchema.shape.category_id.catch(undefined),
+  dgt_label_id: quickVehicleBaseSchema.shape.dgt_label_id.catch(undefined),
+  transmission_type:
+    quickVehicleBaseSchema.shape.transmission_type.catch("manual"),
+  power: quickVehicleBaseSchema.shape.power.catch(undefined),
+  displacement: quickVehicleBaseSchema.shape.displacement.catch(0),
+  autonomy: quickVehicleBaseSchema.shape.autonomy.catch(undefined),
+  battery_capacity:
+    quickVehicleBaseSchema.shape.battery_capacity.catch(undefined),
+  time_to_charge: quickVehicleBaseSchema.shape.time_to_charge.catch(undefined),
+  traction_id: quickVehicleBaseSchema.shape.traction_id.catch(undefined),
+  features_ids: quickVehicleBaseSchema.shape.features_ids.catch([]),
+  services_ids: quickVehicleBaseSchema.shape.services_ids.catch([]),
+  cuota_ids: quickVehicleBaseSchema.shape.cuota_ids.catch([]),
+  warranty_type_id:
+    quickVehicleBaseSchema.shape.warranty_type_id.catch(undefined),
+  show_review_collab:
+    quickVehicleBaseSchema.shape.show_review_collab.catch(true),
+});
+
 export type QuickVehicleSchema = z.infer<typeof quickVehicleSchema>;
 
 /** Km, precio y ubicación arrancan vacíos: el usuario debe rellenarlos. */

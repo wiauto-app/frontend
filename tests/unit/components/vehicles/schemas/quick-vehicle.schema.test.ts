@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createQuickVehicleDefaultValues,
+  quickVehicleFreeSchema,
   quickVehicleSchema,
 } from "@/components/vehicles/schemas/quick-vehicle.schema";
 
@@ -168,5 +169,63 @@ describe("quickVehicleSchema", () => {
       description: "a".repeat(5000),
     });
     expect(tooLongDescription.success).toBe(false);
+  });
+});
+describe("quickVehicleFreeSchema (sin rango premium)", () => {
+  const invalidHiddenFields = {
+    ref: "x".repeat(80),
+    transmission_type: null,
+    power: 999_999,
+    displacement: 999_999,
+    autonomy: 999_999,
+    battery_capacity: 999_999,
+    time_to_charge: 999_999,
+    traction_id: "no-uuid",
+    color_id: "no-uuid",
+    category_id: "no-uuid",
+    dgt_label_id: "no-uuid",
+    warranty_type_id: "no-uuid",
+    features_ids: ["no-uuid"],
+    services_ids: ["no-uuid"],
+    cuota_ids: ["no-uuid"],
+    finance_price: 99_999_999,
+    condition: "broken",
+    catalog_body_type_id: -1,
+    catalog_fuel_type_id: -1,
+  };
+
+  it("los campos premium ocultos no bloquean la publicación", () => {
+    const premium = quickVehicleSchema.safeParse({
+      ...baseValidPayload,
+      ...invalidHiddenFields,
+    });
+    expect(premium.success).toBe(false);
+
+    const free = quickVehicleFreeSchema.safeParse({
+      ...baseValidPayload,
+      ...invalidHiddenFields,
+    });
+    expect(free.success).toBe(true);
+    expect(free.data?.transmission_type).toBe("manual");
+    expect(free.data?.displacement).toBe(0);
+    expect(free.data?.condition).toBe("used");
+    expect(free.data?.features_ids).toEqual([]);
+    expect(free.data?.traction_id).toBeUndefined();
+  });
+
+  it("mantiene los valores premium válidos tal cual", () => {
+    const free = quickVehicleFreeSchema.safeParse(baseValidPayload);
+    const premium = quickVehicleSchema.safeParse(baseValidPayload);
+
+    expect(free.success).toBe(true);
+    expect(free.data).toEqual(premium.data);
+  });
+
+  it("sigue validando los campos visibles", () => {
+    const free = quickVehicleFreeSchema.safeParse({
+      ...baseValidPayload,
+      price: undefined,
+    });
+    expect(free.success).toBe(false);
   });
 });

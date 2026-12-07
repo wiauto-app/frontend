@@ -74,7 +74,7 @@ export const QuickVehicleIdentificationFields = ({
   stepNumber,
 }: QuickVehicleIdentificationFieldsProps) => {
   const form = useFormContext<QuickVehicleSchema>();
-  const { isSubscribed } = useEntitlements();
+  const { hasPremiumPublishFields } = useEntitlements();
   const { lookupByLicensePlate, isLoading, result } =
     useVehicleIdentificationLookup();
   const [isAvailabilityLoading, setIsAvailabilityLoading] = useState(false);
@@ -212,7 +212,7 @@ export const QuickVehicleIdentificationFields = ({
         </ControllerInput>
       </div>
 
-      {isSubscribed ? (
+      {hasPremiumPublishFields ? (
         <ControllerInput
           name="ref"
           control={form.control}

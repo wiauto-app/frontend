@@ -19,12 +19,12 @@ export const QuickVehiclePricingFields = ({
   stepNumber,
 }: QuickVehiclePricingFieldsProps) => {
   const form = useFormContext<QuickVehicleSchema>();
-  const { isSubscribed } = useEntitlements();
+  const { hasPremiumPublishFields } = useEntitlements();
 
   return (
     <VehicleFormStep number={stepNumber} label="Precio">
       <div className="flex flex-col gap-4">
-        {isSubscribed ? (
+        {hasPremiumPublishFields ? (
           <ControllerInput
             name="condition"
             label="Estado"

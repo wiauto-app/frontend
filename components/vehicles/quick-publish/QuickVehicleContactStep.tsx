@@ -66,7 +66,7 @@ export const QuickVehicleContactStep = ({
   const form = useFormContext<QuickVehicleSchema>();
   const phoneValue = form.watch("phone");
   const lng = form.watch("lng");
-  const { isSubscribed } = useEntitlements();
+  const { hasPremiumPublishFields } = useEntitlements();
   const { user } = useUser();
   const dealershipLocationDefaults = getDealershipPublishContactDefaults(
     user?.dealership_membership,
@@ -93,7 +93,7 @@ export const QuickVehicleContactStep = ({
             : "Escribe el código postal o la ciudad, o usa tu ubicación actual."
         }
       >
-        {isSubscribed ? (
+        {hasPremiumPublishFields ? (
           <ControllerInput
             tooltipContent="Si lo activas, se mostrará la ubicación exacta del vehículo en el anuncio público."
             name="show_exact_location"
@@ -188,7 +188,7 @@ export const QuickVehicleContactStep = ({
             )}
           />
 
-          {isSubscribed ? (
+          {hasPremiumPublishFields ? (
             <Controller
               name="show_review_collab"
               control={form.control}

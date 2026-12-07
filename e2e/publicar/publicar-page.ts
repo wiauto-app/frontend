@@ -19,15 +19,18 @@ const fieldControl = (page: Page, label: string): Locator =>
 /**
  * Page Object de `/publicar` (publicación rápida).
  *
- * El formulario es una sola página con secciones numeradas:
+ * El formulario es una sola página (un único paso) con secciones numeradas
+ * dinámicamente según las secciones visibles. Sin rango premium:
  * 1 Fotos · 2 Tipo · 3 Matrícula · 4 Vehículo (marca/modelo/año/versión/km) ·
- * 5 Ubicación · 6 Contacto · 7 Precio · 8 Descripción → «Publicar anuncio ahora».
- * Con suscripción aparece un paso extra (garantía/financiación) tras «Siguiente».
+ * 5 Precio · 6 Ubicación · 7 Contacto · 8 Descripción → «Publicar anuncio ahora».
+ * Con rango premium (suscripción o cuenta privilegiada), en la misma página:
+ * 1 Fotos · 2 Tipo · 3 Matrícula · 4 Vehículo · 5 Combustible, carrocería y
+ * ficha técnica · 6 Precio · 7 Color/categoría/DGT · 8 Equipamiento ·
+ * 9 Garantía y financiación · 10 Ubicación · 11 Contacto · 12 Descripción.
  */
 export class PublicarPage {
   readonly page: Page;
   readonly photosHeading: Locator;
-  readonly nextButton: Locator;
   readonly publishButton: Locator;
   readonly fileInput: Locator;
   readonly gallery: Locator;
@@ -47,7 +50,6 @@ export class PublicarPage {
   constructor(page: Page) {
     this.page = page;
     this.photosHeading = page.getByText("Sube las fotografías del vehículo");
-    this.nextButton = page.getByRole("button", { name: "Siguiente" });
     this.publishButton = page.locator('[data-quick-vehicle-submit="true"]');
     this.fileInput = page.locator('input[type="file"]').first();
     this.gallery = page.getByRole("list", {
@@ -244,17 +246,22 @@ export class PublicarPage {
     }
   }
 
-  /** Paso extra solo con suscripción: un plan, precio financiado y garantía. */
+  /** Sección solo con rango premium (misma página): plan, precio financiado y garantía. */
   async fillFinanceAndWarrantyIfPresent(financePrice = 14_000) {
-    const hasNextStep = await this.nextButton.isVisible().catch(() => false);
-    if (!hasNextStep) return false;
+    const financeSection = this.page
+      .locator("section")
+      .filter({
+        has: this.page.getByText("Garantía y financiación", { exact: true }),
+      })
+      .last();
+    const hasFinanceSection = await financeSection
+      .isVisible()
+      .catch(() => false);
+    if (!hasFinanceSection) return false;
 
-    await this.nextButton.click();
-    await expect(
-      this.page.getByText("Garantía y financiación", { exact: false }),
-    ).toBeVisible({ timeout: 15_000 });
+    await financeSection.scrollIntoViewIfNeeded();
 
-    const firstPlan = this.page.locator("button[aria-pressed]").first();
+    const firstPlan = financeSection.locator("button[aria-pressed]").first();
     await expect(firstPlan).toBeVisible({ timeout: 30_000 });
     await firstPlan.click();
 
