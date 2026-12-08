@@ -60,6 +60,8 @@ export default async function Home() {
         />
         <LazyWiautoMatch />
         <AllVehiclesButton />
+        <MobileBrowseAllVehiclesCta />
+
         <Suspense fallback={<PopularCategoriesGridSkeleton />}>
           <PopularCategoriesGrid />
         </Suspense>
@@ -69,7 +71,6 @@ export default async function Home() {
         <VehicleExtraServices />
         <LazyAppDownloadBanner data={home_data.homeAppAdvertisment} />
         <LazyPromotionPlans data={home_data.promocion_planes} />
-        <MobileBrowseAllVehiclesCta />
   
         <ExtraServicesCards data={home_data.servicios_extra} />
         <Suspense fallback={<ZonesSkeleton />}>
