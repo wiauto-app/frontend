@@ -120,7 +120,7 @@ export default async function VehiclesListingPage(props: {
                 : undefined
             }
             isMapVisible={isMapVisible}
-            titleNode={<FiltersTitle title={activeFilters.title} />}
+            titleNode={<FiltersTitle total={grid.total} title={activeFilters.title} />}
             activeFiltersNode={<ActiveFilters activeFilters={activeFilters} />}
             recordSearch
           />

@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatNumber } from "@/lib/format/number";
 import { useFiltersManager } from "@/hooks/useFiltersManager";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { VehicleListItem } from "@/interfaces/vehicle.interface";
@@ -205,7 +206,10 @@ export const VehiclesPageContent = ({
     <>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          {titleNode}
+          <div className="flex items-baseline gap-2">
+           
+            {titleNode}
+          </div>
           {showMapButton ? <MapButton /> : null}
         </div>
         {activeFiltersNode}
@@ -233,7 +237,10 @@ export const VehiclesPageContent = ({
         </div>
       ) : null}
 
-      <Dialog open={is_mobile_map_open} onOpenChange={handleMapDialogOpenChange}>
+      <Dialog
+        open={is_mobile_map_open}
+        onOpenChange={handleMapDialogOpenChange}
+      >
         <DialogContent
           showCloseButton
           className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none **:data-[slot=dialog-close]:z-50 **:data-[slot=dialog-close]:bg-background/90 **:data-[slot=dialog-close]:shadow-sm"

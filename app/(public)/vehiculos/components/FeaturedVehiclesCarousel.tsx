@@ -46,7 +46,7 @@ export const FeaturedVehiclesCarousel = ({
           prefetch={false}
           className="inline-flex items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
         >
-          Ver todos ({formatNumber(total)})
+          Ver todos los destacados ({formatNumber(total)})
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>
