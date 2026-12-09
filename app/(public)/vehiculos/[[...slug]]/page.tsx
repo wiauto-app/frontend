@@ -96,7 +96,7 @@ export default async function VehiclesListingPage(props: {
   const isMapVisible = search_params[SHOW_MAP_KEY] === "true";
   const listingCopy = buildVehicleListingCopy(activeFilters.title);
   const { canonicalPath } = resolveListingIndexability(filters);
-
+  const total = grid.total + (featured?.total || 0)
   return (
     <>
       {/* ItemList solo con el grid paginado: el carrusel se repite en todas las páginas. */}
@@ -111,19 +111,24 @@ export default async function VehiclesListingPage(props: {
         })}
       />
       <DirectionalTransition>
-          <VehiclesPageContent
-            vehicles={grid.data}
-            total={grid.total}
-            featured={
-              featured
-                ? { vehicles: featured.data, total: featured.total }
-                : undefined
-            }
-            isMapVisible={isMapVisible}
-            titleNode={<FiltersTitle total={grid.total} title={activeFilters.title} />}
-            activeFiltersNode={<ActiveFilters activeFilters={activeFilters} />}
-            recordSearch
-          />
+        <VehiclesPageContent
+          vehicles={grid.data}
+          total={grid.total}
+          featured={
+            featured
+              ? { vehicles: featured.data, total: featured.total }
+              : undefined
+          }
+          isMapVisible={isMapVisible}
+          titleNode={
+            <FiltersTitle
+              total={total}
+              title={activeFilters.title}
+            />
+          }
+          activeFiltersNode={<ActiveFilters activeFilters={activeFilters} />}
+          recordSearch
+        />
       </DirectionalTransition>
     </>
   );
