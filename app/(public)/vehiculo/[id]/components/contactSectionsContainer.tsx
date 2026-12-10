@@ -38,10 +38,10 @@ export const ContactSectionsContainer = ({
   return (
     <Card
       id="vehicle-contact-section"
-      className="sticky top-26 right-0 hidden h-fit space-y-6 lg:block "
+      className="  hidden h-fit space-y-6 lg:block "
       size="sm"
     >
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-col gap-2">
         <VehicleDetailContactChannels
           vehicleId={vehicleId}
           showPhone={showPhone}
