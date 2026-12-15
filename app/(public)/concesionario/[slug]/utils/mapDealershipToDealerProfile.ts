@@ -1,3 +1,4 @@
+import { getDealershipDisplayAddressLines } from "@/lib/dealerships/dealership-address";
 import type { DealershipDetail } from "@/services/dealerships/types/dealership.types";
 
 import type { DealerProfile } from "../interfaces";
@@ -83,7 +84,7 @@ export const mapDealershipToDealerProfile = ({
     contact: {
       phone,
       email: dealership.email,
-      location: dealership.address,
+      addressLines: getDealershipDisplayAddressLines(dealership),
       schedule: formatDealershipSchedules(dealership.schedules),
     },
     quickStats: {

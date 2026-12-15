@@ -1,3 +1,24 @@
+/**
+ * Dirección estructurada del concesionario (snake_case en el wire).
+ * Cada campo es `null` cuando no hay dato.
+ */
+export interface DealershipAddressDetails {
+  route: string | null;
+  street_number: string | null;
+  address_extra: string | null;
+  postal_code: string | null;
+  neighborhood: string | null;
+  district: string | null;
+  municipality: string | null;
+  province: string | null;
+}
+
+/** En respuestas de concesionario el backend añade las líneas ya compuestas. */
+export interface DealershipAddressDetailsResponse
+  extends DealershipAddressDetails {
+  formatted_lines: string[];
+}
+
 export type DealershipListItem = {
   id: string;
   name: string;
@@ -10,6 +31,8 @@ export type DealershipListItem = {
   phone_code: string;
   phone: string;
   address: string;
+  /** Opcional para tolerar un backend sin la dirección estructurada. */
+  address_details?: DealershipAddressDetailsResponse | null;
   lat?: number;
   lng?: number;
   is_featured: boolean;
@@ -72,6 +95,7 @@ export type CreateDealershipPayload = {
   phone: string;
   show_phone?: boolean;
   address: string;
+  address_details?: DealershipAddressDetails;
   lat: number;
   lng: number;
   members: CreateDealershipMemberInput[];

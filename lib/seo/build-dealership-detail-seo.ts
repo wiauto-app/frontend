@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import { FRONTEND_URL } from "@/constants";
 import type { DealershipDetail } from "@/services/dealerships/types/dealership.types";
+import {
+  getDealershipDisplayAddressLines,
+  toFiniteCoordinate,
+} from "@/lib/dealerships/dealership-address";
 import { getImageUrl } from "@/lib/utils";
 
 import { absoluteUrl } from "./absolute-url";
@@ -37,6 +41,33 @@ const buildVisiblePhone = (dealership: DealershipDetail): string | undefined => 
   }
 
   return dealership.phone || undefined;
+};
+
+const nonEmpty = (value: string | null | undefined): string | undefined =>
+  value?.trim() || undefined;
+
+/** schema.org PostalAddress: línea 1 como calle y el resto desde la dirección estructurada. */
+const buildPostalAddress = (
+  dealership: DealershipDetail,
+): Record<string, string> => {
+  const details = dealership.address_details;
+  const streetAddress =
+    getDealershipDisplayAddressLines(dealership)[0] ?? dealership.address;
+  const postalAddress: Record<string, string> = {
+    "@type": "PostalAddress",
+    streetAddress,
+    addressCountry: "ES",
+  };
+
+  const locality = nonEmpty(details?.municipality);
+  const region = nonEmpty(details?.province);
+  const postalCode = nonEmpty(details?.postal_code);
+
+  if (locality) postalAddress.addressLocality = locality;
+  if (region) postalAddress.addressRegion = region;
+  if (postalCode) postalAddress.postalCode = postalCode;
+
+  return postalAddress;
 };
 
 export const buildDealershipBreadcrumbItems = (
@@ -111,10 +142,7 @@ export const buildDealershipDetailJsonLd = ({
     description,
     url: dealershipUrl,
     ...(image ? { image } : {}),
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: dealership.address,
-    },
+    address: buildPostalAddress(dealership),
     email: dealership.email,
   };
 
@@ -122,16 +150,14 @@ export const buildDealershipDetailJsonLd = ({
     autoDealer.telephone = telephone;
   }
 
-  if (
-    dealership.lat !== undefined &&
-    dealership.lng !== undefined &&
-    !Number.isNaN(dealership.lat) &&
-    !Number.isNaN(dealership.lng)
-  ) {
+  // `null` o texto no numérico no deben producir un `geo` inválido.
+  const latitude = toFiniteCoordinate(dealership.lat);
+  const longitude = toFiniteCoordinate(dealership.lng);
+  if (latitude !== null && longitude !== null) {
     autoDealer.geo = {
       "@type": "GeoCoordinates",
-      latitude: dealership.lat,
-      longitude: dealership.lng,
+      latitude,
+      longitude,
     };
   }
 

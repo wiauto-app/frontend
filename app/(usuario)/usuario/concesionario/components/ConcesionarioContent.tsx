@@ -10,7 +10,6 @@ import { toast } from "sonner";
 
 import { useUser } from "@/app/contexts/auth/useUser";
 import { canManageTeam } from "@/app/(usuario)/usuario/equipo/utils/teamPermissions";
-import { MapInput } from "@/components/forms/mapInput";
 import { PhoneInput, DEFAULT_PHONE_CODE } from "@/components/forms/phoneInput";
 import { Button } from "@/components/ui/button";
 import CustomAlertDialog from "@/components/ui/customAlertDialog";
@@ -19,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { ImageInput } from "@/components/ui/imageInput";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { isDealershipAddressIncomplete } from "@/lib/dealerships/dealership-address";
 import { getImageUrl } from "@/lib/utils";
 import { dealershipService } from "@/services/dealerships/dealershipService";
 import {
@@ -27,8 +27,10 @@ import {
   mapDealershipDetailToFormValues,
   mapDealershipFormToCreatePayload,
   mapDealershipFormToUpdatePayload,
+  type DealershipProfileFormData,
   type DealershipProfileFormValues,
 } from "../schemas/dealership-profile.schema";
+import { DealershipAddressFields } from "./DealershipAddressFields";
 import { DealershipScheduleSection } from "./DealershipScheduleSection";
 
 export const ConcesionarioContent = () => {
@@ -60,7 +62,11 @@ export const ConcesionarioContent = () => {
     enabled: !isUserLoading && Boolean(dealershipId) && canManageTeam(membershipRole),
   });
 
-  const form = useForm<DealershipProfileFormValues>({
+  const form = useForm<
+    DealershipProfileFormValues,
+    unknown,
+    DealershipProfileFormData
+  >({
     resolver: zodResolver(dealershipProfileFormSchema),
     defaultValues: EMPTY_DEALERSHIP_PROFILE_FORM,
   });
@@ -75,7 +81,6 @@ export const ConcesionarioContent = () => {
 
   const avatarUrl = useWatch({ control, name: "avatar_url" });
   const bannerUrl = useWatch({ control, name: "banner_url" });
-  const lng = useWatch({ control, name: "lng" });
 
   useEffect(() => {
     if (isUserLoading) {
@@ -100,7 +105,7 @@ export const ConcesionarioContent = () => {
   }, [dealership, isCreateMode, isUserLoading, reset, user]);
 
 
-  const onSubmit = async (data: DealershipProfileFormValues) => {
+  const onSubmit = async (data: DealershipProfileFormData) => {
     if (!canEditProfile) {
       return;
     }
@@ -130,7 +135,10 @@ export const ConcesionarioContent = () => {
 
     const response = await dealershipService.update(
       dealershipId!,
-      mapDealershipFormToUpdatePayload(data),
+      mapDealershipFormToUpdatePayload(
+        data,
+        dealership ? mapDealershipDetailToFormValues(dealership) : undefined,
+      ),
     );
 
     if (!response.ok) {
@@ -141,6 +149,8 @@ export const ConcesionarioContent = () => {
     }
 
     toast.success("Concesionario actualizado correctamente");
+    // La sesión expone el nombre del concesionario: se refresca también al editar.
+    await refreshUser();
     await queryClient.invalidateQueries({ queryKey: ["dealership-profile"] });
   };
 
@@ -438,49 +448,16 @@ export const ConcesionarioContent = () => {
                 </Field>
               )}
             />
-
-            <Field
-              className="md:col-span-2"
-              data-invalid={Boolean(errors.address)}
-            >
-              <FieldLabel htmlFor="dealership-address">Dirección</FieldLabel>
-              <Input
-                id="dealership-address"
-                placeholder="Calle Mayor 123, Madrid"
-                aria-invalid={Boolean(errors.address)}
-                {...register("address")}
-              />
-              {errors.address ? <FieldError errors={[errors.address]} /> : null}
-            </Field>
           </div>
 
-          <Field
-            data-invalid={Boolean(errors.lat) || Boolean(errors.lng)}
-          >
-            <FieldLabel>Ubicación en el mapa</FieldLabel>
-            <Controller
-              name="lat"
-              control={control}
-              render={({ field: latField, fieldState }) => (
-                  <MapInput
-                    value={{ lat: latField.value, lng }}
-                    onChange={({ lat, lng: nextLng }) => {
-                      latField.onChange(lat);
-                      form.setValue("lng", nextLng, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }}
-                    ariaInvalid={
-                      fieldState.invalid ||
-                      Boolean(errors.lng)
-                    }
-                  />
-              )}
-            />
-            {errors.lat ? <FieldError errors={[errors.lat]} /> : null}
-            {errors.lng ? <FieldError errors={[errors.lng]} /> : null}
-          </Field>
+          <DealershipAddressFields
+            form={form}
+            showIncompleteWarning={
+              !isCreateMode &&
+              Boolean(dealership) &&
+              isDealershipAddressIncomplete(dealership?.address_details)
+            }
+          />
 
           <Button type="submit" disabled={isSubmitting} className="mt-4 w-full">
             {isSubmitting

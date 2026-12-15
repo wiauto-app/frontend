@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mapDealershipToDealerProfile } from "@/app/(public)/concesionaria/[slug]/utils/mapDealershipToDealerProfile";
+import { mapDealershipToDealerProfile } from "@/app/(public)/concesionario/[slug]/utils/mapDealershipToDealerProfile";
 import type { DealershipDetail } from "@/services/dealerships/types/dealership.types";
 
 const buildMockDealership = (
@@ -81,5 +81,67 @@ describe("mapDealershipToDealerProfile", () => {
     });
 
     expect(profile.contact.schedule).toBeUndefined();
+  });
+});
+
+describe("mapDealershipToDealerProfile: dirección", () => {
+  it("usa formatted_lines cuando existen", () => {
+    const profile = mapDealershipToDealerProfile({
+      dealership: buildMockDealership({
+        address: "Calle de Alcalá 100, Local 2, 28009 Madrid",
+        address_details: {
+          route: "Calle de Alcalá",
+          street_number: "100",
+          address_extra: "Local 2",
+          postal_code: "28009",
+          neighborhood: "Goya",
+          district: "Salamanca",
+          municipality: "Madrid",
+          province: "Madrid",
+          formatted_lines: [
+            "Calle de Alcalá 100, Local 2",
+            "Goya, Salamanca",
+            "28009 Madrid",
+          ],
+        },
+      }),
+      publishedVehicles: 0,
+    });
+
+    expect(profile.contact.addressLines).toEqual([
+      "Calle de Alcalá 100, Local 2",
+      "Goya, Salamanca",
+      "28009 Madrid",
+    ]);
+  });
+
+  it("vuelve a address si no hay address_details (backend antiguo)", () => {
+    const profile = mapDealershipToDealerProfile({
+      dealership: buildMockDealership(),
+      publishedVehicles: 0,
+    });
+
+    expect(profile.contact.addressLines).toEqual(["Calle Mayor 1, Madrid"]);
+  });
+
+  it("vuelve a address si formatted_lines está vacío", () => {
+    const profile = mapDealershipToDealerProfile({
+      dealership: buildMockDealership({
+        address_details: {
+          route: null,
+          street_number: null,
+          address_extra: null,
+          postal_code: null,
+          neighborhood: null,
+          district: null,
+          municipality: null,
+          province: null,
+          formatted_lines: [],
+        },
+      }),
+      publishedVehicles: 0,
+    });
+
+    expect(profile.contact.addressLines).toEqual(["Calle Mayor 1, Madrid"]);
   });
 });

@@ -90,4 +90,73 @@ describe("buildDealershipDetailSeo", () => {
 
     expect(autoDealer.telephone).toBeUndefined();
   });
+
+  it("genera PostalAddress estructurada con país ES", () => {
+    const seo = buildDealershipDetailSeo({
+      dealership: buildMockDealership({
+        address: "Calle de Alcalá 100, Local 2, 28009 Madrid",
+        address_details: {
+          route: "Calle de Alcalá",
+          street_number: "100",
+          address_extra: "Local 2",
+          postal_code: "28009",
+          neighborhood: "Goya",
+          district: "Salamanca",
+          municipality: "Madrid",
+          province: "Madrid",
+          formatted_lines: [
+            "Calle de Alcalá 100, Local 2",
+            "Goya, Salamanca",
+            "28009 Madrid",
+          ],
+        },
+      }),
+    });
+    const autoDealer = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[1];
+
+    expect(autoDealer.address).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "Calle de Alcalá 100, Local 2",
+      addressLocality: "Madrid",
+      addressRegion: "Madrid",
+      postalCode: "28009",
+      addressCountry: "ES",
+    });
+  });
+
+  it("usa address como streetAddress si no hay dirección estructurada", () => {
+    const seo = buildDealershipDetailSeo({
+      dealership: buildMockDealership({ address_details: null }),
+    });
+    const autoDealer = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[1];
+
+    expect(autoDealer.address).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "Calle Mayor 1, Madrid",
+      addressCountry: "ES",
+    });
+  });
+
+  it("incluye geo con coordenadas válidas", () => {
+    const seo = buildDealershipDetailSeo({ dealership: buildMockDealership() });
+    const autoDealer = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[1];
+
+    expect(autoDealer.geo).toEqual({
+      "@type": "GeoCoordinates",
+      latitude: 40.4168,
+      longitude: -3.7038,
+    });
+  });
+
+  it("omite geo si lat/lng son null", () => {
+    const seo = buildDealershipDetailSeo({
+      dealership: buildMockDealership({
+        lat: null as unknown as number,
+        lng: null as unknown as number,
+      }),
+    });
+    const autoDealer = (seo.jsonLdGraph["@graph"] as Array<Record<string, unknown>>)[1];
+
+    expect(autoDealer.geo).toBeUndefined();
+  });
 });

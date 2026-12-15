@@ -49,7 +49,7 @@ export function DealerProfileSidebar({ dealer }: DealerProfileSidebarProps) {
   const has_contact =
     dealer.contact.phone ||
     dealer.contact.email ||
-    dealer.contact.location ||
+    Boolean(dealer.contact.addressLines?.length) ||
     dealer.contact.schedule;
 
   const handleOpenMessageDialog = () => {
@@ -209,10 +209,16 @@ export function DealerProfileSidebar({ dealer }: DealerProfileSidebarProps) {
                   {dealer.contact.email}
                 </li>
               ) : null}
-              {dealer.contact.location ? (
-                <li className="flex items-center gap-3">
-                  <MapPin className="size-4 shrink-0 text-[#0061F2]" />
-                  {dealer.contact.location}
+              {dealer.contact.addressLines?.length ? (
+                <li className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-[#0061F2]" />
+                  <address className="not-italic">
+                    {dealer.contact.addressLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </address>
                 </li>
               ) : null}
               {dealer.contact.schedule ? (

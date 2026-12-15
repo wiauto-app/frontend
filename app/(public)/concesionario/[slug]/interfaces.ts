@@ -1,7 +1,8 @@
 export interface DealerProfileContact {
   phone?: string;
   email?: string;
-  location?: string;
+  /** Dirección en líneas (`formatted_lines` del backend o `address` como respaldo). */
+  addressLines?: string[];
   schedule?: string;
 }
 
