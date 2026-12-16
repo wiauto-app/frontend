@@ -37,6 +37,8 @@ interface SignInDialogProps {
   onPendingVehicleCreated?: () => void;
   /** Se llama cada vez que el usuario ve una pestaña (al abrir y al cambiar). */
   onTabView?: (tab: AuthDialogTab) => void;
+  /** Pestaña que se muestra al abrir el diálogo. */
+  defaultTab?: AuthDialogTab;
 }
 
 export const SignInDialog = ({
@@ -48,13 +50,14 @@ export const SignInDialog = ({
   pendingVehiclePayload,
   onPendingVehicleCreated,
   onTabView,
+  defaultTab = "login",
 }: SignInDialogProps) => {
   const router = useRouter();
   const pathname = usePathname();
   const { refreshUser } = useUser();
   const [internalOpen, setInternalOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
-  const [activeTab, setActiveTab] = useState<AuthDialogTab>("login");
+  const [activeTab, setActiveTab] = useState<AuthDialogTab>(defaultTab);
 
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
@@ -72,7 +75,7 @@ export const SignInDialog = ({
 
     if (!nextOpen) {
       setFormKey((current) => current + 1);
-      setActiveTab("login");
+      setActiveTab(defaultTab);
     }
   };
 

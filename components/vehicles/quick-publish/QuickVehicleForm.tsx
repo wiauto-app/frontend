@@ -494,6 +494,7 @@ export const QuickVehicleForm = ({
           pendingVehiclePayload={pendingVehiclePayload}
           onPendingVehicleCreated={handlePendingVehicleCreated}
           onTabView={handleAuthTabView}
+          defaultTab="register"
         />
       ) : null}
       <form
