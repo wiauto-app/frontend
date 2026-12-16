@@ -13,14 +13,14 @@ export const QuickPublishHeader = () => {
   return (
     <div
       id="quick-publish-heading"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-primary/5 to-primary/10 p-4 lg:gap-4 w-fit"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-primary/5 to-primary/10 p-4 lg:gap-4 "
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Image
           src="/publish-vehicle.png"
           alt="Publicar vehículo"
-          width={150}
-          height={150}
+          width={75}
+          height={75}
         />
         <div className="h-14 w-0.5 bg-primary/60 rounded-full"></div>
         <div className="flex min-w-0 flex-col">
@@ -28,7 +28,7 @@ export const QuickPublishHeader = () => {
             Publica tu coche{" "}
             <span className="bg-yellow-300 rounded-xl p-1">Gratis</span>
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 text-sm">
             {" "}
             <Clock className="size-4 text-primary" /> En menos de 1 minuto
           </div>
