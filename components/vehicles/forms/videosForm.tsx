@@ -11,12 +11,30 @@ import {
   Clapperboard,
   GripVertical,
   Loader2,
+  Pause,
+  Play,
   RotateCcw,
   Trash2,
-  Upload,
   VideoIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  rectSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
+import { IoCloudUploadOutline } from "react-icons/io5";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +49,7 @@ import {
 } from "@/services/files/filesService";
 
 import type { VehicleFormVideo } from "../schemas/vehicle.schema";
+import { SortableImageTile } from "./SortableImageTile";
 
 /** 300 MB: mismo límite que valida el backend al iniciar la subida. */
 const VEHICLE_VIDEO_MAX_BYTES = 300 * 1024 * 1024;
@@ -51,7 +70,105 @@ const VIDEO_ACCEPT_ATTRIBUTE = [
   ".mkv",
 ];
 
-const VEHICLE_VIDEO_DRAG_TYPE = "application/x-vehicle-video-order";
+const get_sortable_position = (
+  ids: string[],
+  id: string | number | undefined,
+): number => ids.indexOf(String(id)) + 1;
+
+const build_reorder_announcements = (ids: string[]): Announcements => ({
+  onDragStart: ({ active }) =>
+    `Vídeo ${get_sortable_position(ids, active.id)} seleccionado.`,
+  onDragOver: ({ over }) =>
+    over
+      ? `Sobre la posición ${get_sortable_position(ids, over.id)}.`
+      : undefined,
+  onDragEnd: ({ over }) =>
+    over
+      ? `Vídeo movido a la posición ${get_sortable_position(ids, over.id)}.`
+      : "Vídeo soltado fuera de la galería.",
+  onDragCancel: () => "Reordenación cancelada.",
+});
+
+const REORDER_SCREEN_READER_INSTRUCTIONS = {
+  draggable:
+    "Pulsa Espacio para coger el vídeo, muévelo con las flechas y pulsa Espacio de nuevo para soltarlo. Escape cancela.",
+};
+
+const format_duration = (seconds: number) => {
+  const total = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+};
+
+/** Evita que un control dentro de la celda inicie el arrastre. */
+const stop_drag_propagation = {
+  onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
+  onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
+  onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation(),
+};
+
+/**
+ * Miniatura del vídeo sin controles nativos (chocarían con el arrastre de la
+ * celda completa) y un botón central de reproducir / pausar.
+ */
+const VideoTilePreview = ({
+  src,
+  poster,
+}: {
+  src: string;
+  poster?: string;
+}) => {
+  const video_ref = useRef<HTMLVideoElement>(null);
+  const [is_playing, set_is_playing] = useState(false);
+
+  const toggle_playback = () => {
+    const video = video_ref.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => set_is_playing(false));
+    } else {
+      video.pause();
+    }
+  };
+
+  return (
+    <>
+      <video
+        ref={video_ref}
+        src={poster ? src : `${src}#t=0.1`}
+        poster={poster}
+        className="pointer-events-none size-full object-cover"
+        preload="metadata"
+        playsInline
+        onPlay={() => set_is_playing(true)}
+        onPause={() => set_is_playing(false)}
+        onEnded={() => set_is_playing(false)}
+      >
+        Tu navegador no admite la reproducción de vídeo HTML5.
+      </video>
+      <button
+        type="button"
+        {...stop_drag_propagation}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggle_playback();
+        }}
+        aria-label={is_playing ? "Pausar vídeo" : "Reproducir vídeo"}
+        className={cn(
+          "absolute left-1/2 top-1/2 z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground shadow-md transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          is_playing && "opacity-0 group-hover/photo:opacity-100 focus-visible:opacity-100",
+        )}
+      >
+        {is_playing ? (
+          <Pause className="size-5" aria-hidden />
+        ) : (
+          <Play className="ml-0.5 size-5" aria-hidden />
+        )}
+      </button>
+    </>
+  );
+};
 
 export const normalize_vehicle_videos = (
   videos: VehicleFormVideo[],
@@ -194,8 +311,6 @@ export const VideosForm = ({
   }, [onChange, onUploadStatusChange]);
 
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
-  const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthFilesRef = useRef(0);
   const formFieldId = useId();
@@ -497,62 +612,37 @@ export const VideosForm = ({
     [handleDropZoneActivate],
   );
 
-  const handleCommittedDragStart = useCallback(
-    (index: number) => (e: React.DragEvent) => {
-      e.dataTransfer.setData(VEHICLE_VIDEO_DRAG_TYPE, String(index));
-      e.dataTransfer.effectAllowed = "move";
-      setDragSourceIndex(index);
-      setDragOverIndex(null);
-    },
-    [],
+  // Ratón: 8px antes de arrastrar (los clics siguen funcionando). Táctil:
+  // pulsación larga para no bloquear el scroll de la página.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
-  const handleCommittedDragEnd = useCallback(() => {
-    setDragSourceIndex(null);
-    setDragOverIndex(null);
-  }, []);
+  const committedIds = committedSorted.map(get_video_key);
 
-  const handleCommittedDragOverItem = useCallback(
-    (index: number) => (e: React.DragEvent) => {
-      if (![...e.dataTransfer.types].includes(VEHICLE_VIDEO_DRAG_TYPE)) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      setDragOverIndex(index);
-    },
-    [],
-  );
-
-  const handleCommittedDragLeaveItem = useCallback((e: React.DragEvent) => {
-    const related_target = e.relatedTarget as Node | null;
-    if (related_target && e.currentTarget.contains(related_target)) return;
-    setDragOverIndex(null);
-  }, []);
-
-  const handleCommittedDropOnItem = useCallback(
-    (targetIndex: number) => (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const fromIndex = Number.parseInt(
-        e.dataTransfer.getData(VEHICLE_VIDEO_DRAG_TYPE),
-        10,
-      );
-      setDragSourceIndex(null);
-      setDragOverIndex(null);
-      if (Number.isNaN(fromIndex)) return;
-      reorderCommitted(fromIndex, targetIndex);
-    },
-    [reorderCommitted],
-  );
+  const handleSortEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    reorderCommitted(
+      committedIds.indexOf(String(active.id)),
+      committedIds.indexOf(String(over.id)),
+    );
+  };
 
   const inputId = `${formFieldId}-video-input`;
   const hasGallery = committedSorted.length > 0 || pendingVideoItems.length > 0;
   const limitLabel =
     typeof maxVideos === "number"
-      ? ` · ${committedSorted.length + pendingVideoItems.length}/${maxVideos} vídeos`
+      ? ` Llevas ${committedSorted.length + pendingVideoItems.length} de ${maxVideos} ${maxVideos === 1 ? "vídeo" : "vídeos"} de tu plan.`
       : "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <div
         role="button"
         tabIndex={0}
@@ -565,11 +655,9 @@ export const VideosForm = ({
         onDragLeave={handleDropZoneDragLeaveFiles}
         onClick={handleDropZoneActivate}
         className={cn(
-          "relative rounded-lg border-2 border-dashed p-8 text-center cursor-pointer outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          isDraggingFiles
-            ? "scale-[1.02] border-primary bg-primary/10"
-            : "border-muted-foreground/40 hover:border-muted-foreground hover:bg-muted/50",
-          isAtLimit && "cursor-not-allowed opacity-60",
+          "relative cursor-pointer rounded-lg border-2 border-dashed border-primary/60 bg-primary/10 p-8 text-center outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          isDraggingFiles ? "scale-[1.02]" : "hover:bg-primary/20",
+          isAtLimit && "cursor-not-allowed opacity-60 hover:bg-primary/10",
         )}
       >
         <input
@@ -585,282 +673,284 @@ export const VideosForm = ({
           className="sr-only"
         />
 
-        <div className="flex flex-col items-center gap-4 pointer-events-none">
-          <div
-            className={cn(
-              "rounded-full p-4 transition-colors",
-              isDraggingFiles
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-foreground",
-            )}
-          >
-            {isDraggingFiles ? (
-              <VideoIcon className="h-8 w-8" aria-hidden />
-            ) : (
-              <Upload className="h-8 w-8" aria-hidden />
-            )}
-          </div>
+        <div className="pointer-events-none flex flex-col items-center">
+          {isDraggingFiles ? (
+            <VideoIcon className="size-14 text-primary" aria-hidden />
+          ) : (
+            <IoCloudUploadOutline className="size-14 text-primary" aria-hidden />
+          )}
+
           <div>
-            <p className="font-semibold text-foreground">
+            <p className="text-lg font-bold text-foreground">
               {isDraggingFiles
                 ? "Suelta los vídeos aquí"
                 : "Arrastra y suelta tus vídeos"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              o haz clic para seleccionar (máximo 300 MB y 2 minutos cada uno
-              {limitLabel})
+              o haz clic para seleccionar archivos
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {["MP4", "MOV", "WEBM", "AVI", "MKV"].map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-foreground"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-          <p className="max-w-md text-xs text-muted-foreground">
-            La subida empieza al elegir el vídeo. Al publicar lo optimizamos en
-            segundo plano (hasta 1080p); puede tardar unos minutos en aparecer
-            en el anuncio.
-          </p>
         </div>
+
+        <Button
+          type="button"
+          variant="default"
+          className="mt-4 h-12 w-full gap-2 rounded-2xl"
+          disabled={isAtLimit}
+          // El contenedor ya abre el selector: sin esto se abriría dos veces.
+          onKeyDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            fileInputRef.current?.click();
+          }}
+        >
+          <Clapperboard className="h-5 w-5" aria-hidden />
+          Seleccionar vídeos
+        </Button>
       </div>
 
-      {hasGallery ? (
-        <ul
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-          aria-label="Lista de vídeos del vehículo"
-        >
-          {committedSorted.map((video, index) => {
-            const key = get_video_key(video);
-            const src = resolve_video_src(video.preview_url);
-            const poster = video.thumbnail_url
-              ? getImageUrl(video.thumbnail_url)
-              : undefined;
-            const isProcessing =
-              video.status === "processing" || video.status === "uploaded";
-            const isFailed = video.status === "failed";
+      <div className="flex flex-wrap justify-center gap-2">
+        {["MP4", "MOV", "WEBM", "AVI", "MKV"].map((label) => (
+          <span
+            key={label}
+            className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-foreground"
+          >
+            {label}
+          </span>
+        ))}
+      </div>
 
-            return (
-              <li
-                key={key}
-                onDragOver={handleCommittedDragOverItem(index)}
-                onDragLeave={handleCommittedDragLeaveItem}
-                onDrop={handleCommittedDropOnItem(index)}
-                className={cn(
-                  "relative overflow-hidden rounded-lg border bg-muted transition-[outline,opacity]",
-                  dragOverIndex === index
-                    ? "outline-2 outline-offset-2 outline-primary"
-                    : "border-border",
-                  dragSourceIndex === index ? "opacity-50" : "opacity-100",
-                )}
-              >
-                <div className="relative aspect-video w-full bg-black">
-                  {src && !isProcessing && !isFailed ? (
-                    <video
-                      src={src}
-                      poster={poster}
-                      className="size-full object-contain"
-                      controls
-                      preload="metadata"
-                      playsInline
-                    >
-                      Tu navegador no admite la reproducción de vídeo HTML5.
-                    </video>
-                  ) : (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-white/80">
-                      {isFailed ? (
-                        <>
-                          <AlertCircle
-                            className="size-7 text-destructive"
-                            aria-hidden
-                          />
-                          <span className="text-xs">
-                            Error al procesar el vídeo. Quítalo y vuelve a
-                            subirlo.
-                          </span>
-                        </>
-                      ) : isProcessing ? (
-                        <>
-                          <Loader2
-                            className="size-7 animate-spin"
-                            aria-hidden
-                          />
-                          <span className="text-xs">Procesando vídeo…</span>
-                        </>
-                      ) : (
-                        <>
-                          <VideoIcon className="size-7" aria-hidden />
-                          <span className="text-xs">
-                            Vídeo subido. Se procesará al publicar.
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div
-                  draggable
-                  onDragStart={handleCommittedDragStart(index)}
-                  onDragEnd={handleCommittedDragEnd}
-                  className={cn(
-                    "absolute left-2 top-2 flex h-9 w-9 cursor-grab items-center justify-center rounded-md bg-background/90 text-foreground shadow-sm touch-none active:cursor-grabbing",
-                    "hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  )}
-                  role="button"
-                  tabIndex={0}
-                  title="Arrastrar para reordenar"
-                  aria-label={`Reordenar vídeo, posición ${index + 1}`}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                    }
-                  }}
-                >
-                  <GripVertical className="size-5" aria-hidden />
-                </div>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="destructive"
-                  className="absolute top-2 right-2 rounded-full shadow-md"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemoveCommitted(video);
-                  }}
-                  aria-label="Quitar vídeo"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
-              </li>
-            );
-          })}
-
-          {pendingVideoItems.map((item) => {
-            const isUploading = item.status === "uploading";
-            const isCompleting = item.status === "completing";
-            const isFailed = item.status === "failed";
-
-            return (
-              <li
-                key={item.temp_key}
-                aria-busy={isUploading || isCompleting}
-                className={cn(
-                  "relative overflow-hidden rounded-lg border bg-muted",
-                  isFailed ? "border-destructive" : "border-border",
-                )}
-              >
-                <div className="relative aspect-video w-full bg-black">
-                  <video
-                    src={item.blob_preview_url}
-                    className="size-full object-contain opacity-80"
-                    muted
-                    playsInline
-                    preload="metadata"
-                  />
-                </div>
-
-                {isUploading ? (
-                  <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2">
-                    <div
-                      className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-                      role="progressbar"
-                      aria-label={`Subiendo ${item.file.name}`}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={item.progress}
-                    >
-                      <div
-                        className="h-full bg-primary transition-all duration-300"
-                        style={{ width: `${item.progress}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-center text-xs text-white">
-                      {item.progress}%
-                    </p>
-                  </div>
-                ) : null}
-
-                {isCompleting ? (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                    <div className="flex flex-col items-center gap-2 text-white">
-                      <Loader2 className="size-6 animate-spin" aria-hidden />
-                      <span className="text-xs font-medium">
-                        Comprobando vídeo…
-                      </span>
-                    </div>
-                  </div>
-                ) : null}
-
-                {isFailed ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 px-4 text-center text-white">
-                    <AlertCircle
-                      className="size-6 text-destructive"
-                      aria-hidden
-                    />
-                    <span className="text-xs">
-                      {item.error_message ?? "No se pudo subir el vídeo."}
-                    </span>
-                    {item.can_retry ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        className="gap-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRetryPending(item.temp_key);
-                        }}
-                      >
-                        <RotateCcw className="size-4" aria-hidden />
-                        Reintentar
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="destructive"
-                  className="absolute top-2 right-2 rounded-full shadow-md"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemovePending(item.temp_key);
-                  }}
-                  aria-label={
-                    isFailed
-                      ? `Quitar ${item.file.name}`
-                      : `Cancelar subida de ${item.file.name}`
-                  }
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      <p
+        className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground"
+        role="note"
+      >
+        Máximo 300 MB y 2 minutos por vídeo.{limitLabel} La subida empieza al
+        elegirlo; al publicar lo optimizamos en segundo plano (hasta 1080p) y
+        puede tardar unos minutos en aparecer en el anuncio.
+      </p>
 
       {committedSorted.length > 1 ? (
-        <p className="text-sm text-muted-foreground">
-          Usa el asa para arrastrar y cambiar el orden de los vídeos.
+        <p className="-mb-3 text-sm text-muted-foreground">
+          Arrastra cualquier vídeo para cambiar el orden.
         </p>
       ) : null}
 
-      <Button
-        type="button"
-        variant="default"
-        className="w-full gap-2"
-        disabled={isAtLimit}
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <Clapperboard className="h-5 w-5" aria-hidden />
-        Seleccionar vídeos
-      </Button>
+      {hasGallery ? (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleSortEnd}
+          accessibility={{
+            announcements: build_reorder_announcements(committedIds),
+            screenReaderInstructions: REORDER_SCREEN_READER_INSTRUCTIONS,
+          }}
+        >
+          <SortableContext items={committedIds} strategy={rectSortingStrategy}>
+            <ul
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"
+              aria-label="Galería de vídeos del vehículo"
+            >
+              {committedSorted.map((video, index) => {
+                const key = get_video_key(video);
+                const src = resolve_video_src(video.preview_url);
+                const poster = video.thumbnail_url
+                  ? getImageUrl(video.thumbnail_url)
+                  : undefined;
+                const isProcessing =
+                  video.status === "processing" || video.status === "uploaded";
+                const isFailed = video.status === "failed";
+
+                return (
+                  <SortableImageTile
+                    key={key}
+                    id={key}
+                    label={`Vídeo ${index + 1} de ${committedSorted.length}`}
+                    className="border-border bg-black"
+                  >
+                    {src && !isProcessing && !isFailed ? (
+                      <VideoTilePreview src={src} poster={poster} />
+                    ) : (
+                      <div className="flex size-full flex-col items-center justify-center gap-2 px-3 text-center text-white/80">
+                        {isFailed ? (
+                          <>
+                            <AlertCircle
+                              className="size-6 text-destructive"
+                              aria-hidden
+                            />
+                            <span className="text-[11px] leading-tight">
+                              Error al procesar el vídeo. Quítalo y vuelve a
+                              subirlo.
+                            </span>
+                          </>
+                        ) : isProcessing ? (
+                          <>
+                            <Loader2
+                              className="size-6 animate-spin"
+                              aria-hidden
+                            />
+                            <span className="text-[11px] leading-tight">
+                              Procesando vídeo…
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <VideoIcon className="size-6" aria-hidden />
+                            <span className="text-[11px] leading-tight">
+                              Vídeo subido. Se procesará al publicar.
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {typeof video.duration_s === "number" &&
+                    video.duration_s > 0 ? (
+                      <div className="pointer-events-none absolute bottom-2 left-2 z-10">
+                        <span className="rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white tabular-nums">
+                          {format_duration(video.duration_s)}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    {/* Pista visual: toda la celda es arrastrable, no solo el icono. */}
+                    <span
+                      className="pointer-events-none absolute left-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground shadow-sm opacity-80 transition-opacity group-hover/photo:opacity-100"
+                      aria-hidden
+                    >
+                      <GripVertical className="size-4" />
+                    </span>
+
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      className="absolute right-2 top-2 z-10 text-destructive hover:text-destructive-foreground"
+                      {...stop_drag_propagation}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveCommitted(video);
+                      }}
+                      aria-label="Quitar vídeo"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </SortableImageTile>
+                );
+              })}
+
+              {pendingVideoItems.map((item) => {
+                const isUploading = item.status === "uploading";
+                const isCompleting = item.status === "completing";
+                const isFailed = item.status === "failed";
+
+                return (
+                  <li
+                    key={item.temp_key}
+                    aria-busy={isUploading || isCompleting}
+                    aria-label={
+                      isFailed
+                        ? `Error al subir ${item.file.name}`
+                        : isCompleting
+                          ? `Comprobando ${item.file.name}`
+                          : `Subiendo ${item.file.name}`
+                    }
+                    className={cn(
+                      "relative aspect-square overflow-hidden rounded-lg border bg-muted",
+                      isFailed ? "border-destructive" : "border-border",
+                    )}
+                  >
+                    <video
+                      src={`${item.blob_preview_url}#t=0.1`}
+                      className={cn(
+                        "size-full object-cover transition-all duration-300",
+                        isFailed && "opacity-50 grayscale",
+                      )}
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+
+                    {isUploading ? (
+                      <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2">
+                        <div
+                          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                          role="progressbar"
+                          aria-label={`Subiendo ${item.file.name}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={item.progress}
+                        >
+                          <div
+                            className="h-full bg-primary transition-all duration-300"
+                            style={{ width: `${item.progress}%` }}
+                          />
+                        </div>
+                        <p className="mt-1 text-center text-xs text-white">
+                          {item.progress}%
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {isCompleting ? (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                        <div className="flex flex-col items-center gap-2 text-white">
+                          <Loader2
+                            className="size-6 animate-spin"
+                            aria-hidden
+                          />
+                          <p className="text-xs">Comprobando vídeo…</p>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {isFailed ? (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-red-900/60 px-3 text-center text-white">
+                        <AlertCircle className="size-5" aria-hidden />
+                        <span className="text-[11px] font-semibold leading-tight">
+                          {item.error_message ?? "No se pudo subir el vídeo."}
+                        </span>
+                        {item.can_retry ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="h-7 gap-1 px-2 text-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRetryPending(item.temp_key);
+                            }}
+                          >
+                            <RotateCcw className="size-3.5" aria-hidden />
+                            Reintentar
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="destructive"
+                      className="absolute right-2 top-2 z-10 rounded-full text-white shadow-md"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemovePending(item.temp_key);
+                      }}
+                      aria-label={
+                        isFailed
+                          ? `Quitar ${item.file.name}`
+                          : `Cancelar subida de ${item.file.name}`
+                      }
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </SortableContext>
+        </DndContext>
+      ) : null}
     </div>
   );
 };

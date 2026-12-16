@@ -93,11 +93,7 @@ const VehiclesListingView = ({
             />
           ))}
         </div>
-      ) : (
-        <p className="rounded-2xl border border-slate-100 bg-white p-6 text-center text-slate-500">
-          No hay más vehículos con estos filtros además de los destacados.
-        </p>
-      )}
+      ) : null}
 
       <VehiclesPagination
         currentPage={currentPage}
@@ -121,7 +117,7 @@ const mergeUniqueVehicles = (
 };
 
 export interface VehiclesPageContentProps {
-  /** Grid paginado (regulares si hay carrusel; lista plana si no). */
+  /** Grid paginado: todos los vehículos del listado (incluye destacados). */
   vehicles: VehicleListItem[];
   total: number;
   /**
@@ -165,20 +161,18 @@ export const VehiclesPageContent = ({
     enabled: Boolean(split_params?.featured),
   });
 
-  // El backend devuelve listas complementarias; si un destacado expiró y el
-  // carrusel viene de caché, prevalece el grid (sin duplicados en pantalla).
-  const grid_ids = new Set(grid_listing.vehicles.map((vehicle) => vehicle.id));
-  const carousel_vehicles = featured_listing.vehicles.filter(
-    (vehicle) => !grid_ids.has(vehicle.id),
-  );
+  // El grid es el listado completo y el carrusel un subconjunto (destacados):
+  // un destacado puede salir en ambos a propósito. El total es el del grid.
+  const carousel_vehicles = featured_listing.vehicles;
   const map_vehicles = mergeUniqueVehicles(
     carousel_vehicles,
     grid_listing.vehicles,
   );
-  const map_total = grid_listing.total + featured_listing.total;
+  const map_total = grid_listing.total;
 
   const handleDismissed = (vehicleId: string) => {
-    // Cada lista solo decrementa su total si contenía el vehículo.
+    // Un destacado puede estar en ambas listas: cada una decrementa su total
+    // solo si contenía el vehículo.
     grid_listing.handleDismissed(vehicleId);
     featured_listing.handleDismissed(vehicleId);
   };

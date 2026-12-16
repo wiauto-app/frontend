@@ -8,7 +8,6 @@ import { ConditionalWrapper } from "@/components/ui/ConditionalWrapper";
 import { ConsentModeScript } from "@/components/consent/consentModeScript";
 import { ViewTransitionStyles } from "@/components/view-transitions/view-transition-styles";
 import { Metadata } from "next";
-import { LazyMobileNavbar } from "@/components/home/lazyImports/LazyMobileNavbar";
 import { LazyCookieConsentBanner } from "@/components/home/lazyImports/LazyCookieConsentBanner";
 import { LazyThirdPartyLibraries } from "@/components/home/lazyImports/LazyThirdPartyLibraries";
 
@@ -59,7 +58,7 @@ export default async function RootLayout({
             <Footer />
           </ConditionalWrapper>
           <LazyAssistantShell />
-          <LazyMobileNavbar />
+          {/* <LazyMobileNavbar /> */}
           {/* <Button
             render={
               <Link href="/publicar" className="hidden md:block">

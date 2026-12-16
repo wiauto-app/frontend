@@ -8,7 +8,7 @@ interface SectionHeadingProps {
   highlightClassName?: string;
   /** Si no hay `highlight`, resalta las últimas N palabras de `lead`. */
   highlightWordsCount?: number;
-  description?: string;
+  description?: string | React.ReactNode;
 }
 
 interface SplitHeading {

@@ -7,7 +7,7 @@ import {
 import { buildVehiclesQueryString } from "@/lib/vehicles/build-vehicles-query-params";
 
 describe("buildSplitListingParams", () => {
-  it("divide en grid de regulares y carrusel de destacados con los mismos filtros", () => {
+  it("divide en grid completo (destacados + regulares) y carrusel de destacados con los mismos filtros", () => {
     const split = buildSplitListingParams({
       page: 3,
       limit: 12,
@@ -20,8 +20,8 @@ describe("buildSplitListingParams", () => {
       limit: 12,
       makes_slugs: ["toyota"],
       provinces_slugs: ["madrid"],
-      is_seller_featured: false,
     });
+    expect(split.grid.is_seller_featured).toBeUndefined();
     expect(split.featured).toMatchObject({
       makes_slugs: ["toyota"],
       provinces_slugs: ["madrid"],
@@ -53,11 +53,11 @@ describe("buildSplitListingParams", () => {
     expect(split.grid.limit).toBe(60);
   });
 
-  it("serializa el filtro de destacados como true/false explícito", () => {
+  it("el grid no filtra destacados y el carrusel los pide explícitamente", () => {
     const split = buildSplitListingParams({ page: 1, limit: 12 });
 
-    expect(buildVehiclesQueryString(split.grid)).toContain(
-      "is_seller_featured=false",
+    expect(buildVehiclesQueryString(split.grid)).not.toContain(
+      "is_seller_featured",
     );
     const featured_query = buildVehiclesQueryString(split.featured ?? undefined);
     expect(featured_query).toContain("is_seller_featured=true");

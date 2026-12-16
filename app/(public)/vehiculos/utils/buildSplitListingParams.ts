@@ -7,7 +7,7 @@ export const FEATURED_CAROUSEL_LIMIT = 12;
 export const FEATURED_LISTING_ORDER_BY = "featured";
 
 export interface SplitListingParams {
-  /** Grid paginado: solo regulares (o solo destacados si el usuario los filtra). */
+  /** Grid paginado: todos los vehículos (destacados y regulares) con los filtros activos. */
   grid: FindAllVehiclesParams;
   /** Carrusel de destacados; `null` cuando el filtro de destacados ya está activo. */
   featured: FindAllVehiclesParams | null;
@@ -15,9 +15,11 @@ export interface SplitListingParams {
 
 /**
  * Divide un listado en dos requests independientes al mismo `GET /v1/vehicles`:
- * - carrusel: filtros activos + destacados, orden `featured`, primera página
- *   de `FEATURED_CAROUSEL_LIMIT` (ignora orden y página del usuario);
- * - grid: filtros activos + no destacados, con orden y página del usuario.
+ * - carrusel: filtros activos + solo destacados, orden `featured`, primera
+ *   página de `FEATURED_CAROUSEL_LIMIT` (ignora orden y página del usuario);
+ * - grid: filtros activos tal cual (destacados + regulares), con orden y página
+ *   del usuario. Un destacado puede aparecer en ambos: el carrusel es un
+ *   escaparate, el grid es el listado completo y la fuente del total.
  *
  * Si el usuario ya filtra destacados (`/vehiculos/destacados`) no hay carrusel
  * y el grid es la lista única de destacados.
@@ -30,7 +32,7 @@ export const buildSplitListingParams = (
   }
 
   return {
-    grid: { ...filters, is_seller_featured: false },
+    grid: filters,
     featured: {
       ...filters,
       is_seller_featured: true,

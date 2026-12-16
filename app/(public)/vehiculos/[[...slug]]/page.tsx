@@ -28,9 +28,12 @@ import type { FindAllVehiclesParams } from "@/interfaces/vehicle.interface";
 const THIN_LISTING_RESULT_THRESHOLD = 2;
 
 /**
- * Grid (regulares, paginado) y carrusel (destacados) en paralelo. Memoizado vía
- * `findAllVehicles` (React `cache()`), así `generateMetadata` y la página
- * comparten los mismos requests.
+ * Grid (todos: destacados + regulares, paginado) y carrusel (solo destacados)
+ * en paralelo. Memoizado vía `findAllVehicles` (React `cache()`), así
+ * `generateMetadata` y la página comparten los mismos requests.
+ *
+ * El total del listado es el del grid: el carrusel es un subconjunto y sumarlo
+ * contaría los destacados dos veces.
  */
 const findSplitListing = async (filters: FindAllVehiclesParams) => {
   const split = buildSplitListingParams(filters);
@@ -39,11 +42,7 @@ const findSplitListing = async (filters: FindAllVehiclesParams) => {
     split.featured ? findAllVehicles(split.featured) : null,
   ]);
 
-  return {
-    grid,
-    featured,
-    combinedTotal: grid.total + (featured?.total ?? 0),
-  };
+  return { grid, featured };
 };
 
 export async function generateMetadata(props: {
@@ -74,7 +73,7 @@ export async function generateMetadata(props: {
   return buildVehicleListingMetadata(activeFilters.title, {
     canonical: `${FRONTEND_URL}${canonicalPath}`,
     noindex:
-      !isIndexable || listing.combinedTotal < THIN_LISTING_RESULT_THRESHOLD,
+      !isIndexable || listing.grid.total < THIN_LISTING_RESULT_THRESHOLD,
   });
 }
 
@@ -96,7 +95,6 @@ export default async function VehiclesListingPage(props: {
   const isMapVisible = search_params[SHOW_MAP_KEY] === "true";
   const listingCopy = buildVehicleListingCopy(activeFilters.title);
   const { canonicalPath } = resolveListingIndexability(filters);
-  const total = grid.total + (featured?.total || 0)
   return (
     <>
       {/* ItemList solo con el grid paginado: el carrusel se repite en todas las páginas. */}
@@ -122,7 +120,7 @@ export default async function VehiclesListingPage(props: {
           isMapVisible={isMapVisible}
           titleNode={
             <FiltersTitle
-              total={total}
+              total={grid.total}
               title={activeFilters.title}
             />
           }

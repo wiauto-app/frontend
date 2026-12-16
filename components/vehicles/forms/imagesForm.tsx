@@ -54,6 +54,7 @@ import {
   prepareImageForUpload,
   UPLOAD_IMAGE_MAX_LONG_SIDE,
 } from "@/lib/images/prepare-image-for-upload";
+import { IoCloudUploadOutline } from "react-icons/io5";
 
 const MAX_CONCURRENT_IMAGE_UPLOADS = 3;
 
@@ -330,7 +331,9 @@ export const ImagesForm = ({
   const in_flight_uploads_ref = useRef(0);
 
   /** Máximo de subidas simultáneas: el resto espera en cola con su preview visible. */
-  const upload_limiter_ref = useRef(createConcurrencyLimiter(MAX_CONCURRENT_IMAGE_UPLOADS));
+  const upload_limiter_ref = useRef(
+    createConcurrencyLimiter(MAX_CONCURRENT_IMAGE_UPLOADS),
+  );
 
   useEffect(() => {
     if (in_flight_uploads_ref.current > 0) return;
@@ -966,7 +969,9 @@ export const ImagesForm = ({
         })();
 
         in_flight_uploads_ref.current += 1;
-        void upload_limiter_ref.current(() => run_upload(item.temp_key, item.file));
+        void upload_limiter_ref.current(() =>
+          run_upload(item.temp_key, item.file),
+        );
       });
     },
     [run_upload, maxImages],
@@ -1044,7 +1049,7 @@ export const ImagesForm = ({
   const has_gallery = committed_sorted.length > 0 || pending_items.length > 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <div
         role="button"
         tabIndex={0}
@@ -1056,10 +1061,10 @@ export const ImagesForm = ({
         onDragLeave={handle_drag_leave}
         onClick={handle_drop_zone_click}
         className={cn(
-          "relative cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "relative cursor-pointer rounded-lg border-2 border-dashed border-primary/60 p-8 text-center transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary/10",
           is_dragging
-            ? "scale-[1.02] border-primary bg-primary/10"
-            : "border-muted-foreground/40 hover:border-muted-foreground hover:bg-muted/50",
+            ? "scale-[1.02] "
+            : "border-primaryhover:border-muted-foreground hover:bg-primary/20",
         )}
       >
         <input
@@ -1076,24 +1081,27 @@ export const ImagesForm = ({
           className="sr-only"
         />
 
-        <div className="pointer-events-none flex flex-col items-center gap-4">
+        <div className="pointer-events-none flex flex-col items-center g">
           <div
-            className={cn(
-              "rounded-full p-4 transition-colors",
-              is_dragging
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-foreground",
-            )}
+          // className={cn(
+          //   "rounded-full p-4 transition-colors",
+          //   is_dragging
+          //     ? "bg-primary text-primary-foreground"
+          //     : "bg-muted text-foreground",
+          // )}
           >
             {is_dragging ? (
-              <ImagePlus className="h-8 w-8" aria-hidden />
+              <ImagePlus className="size-14 text-primary" aria-hidden />
             ) : (
-              <Upload className="h-8 w-8" aria-hidden />
+              <IoCloudUploadOutline
+                className="size-14 text-primary"
+                aria-hidden
+              />
             )}
           </div>
 
           <div>
-            <p className="font-semibold text-foreground">
+            <p className="font-bold text-lg text-foreground">
               {is_dragging
                 ? "Suelta las fotos aquí"
                 : "Arrastra y suelta tus fotos"}
@@ -1103,28 +1111,34 @@ export const ImagesForm = ({
               o haz clic para seleccionar archivos
             </p>
           </div>
-
-          <div className="flex flex-wrap justify-center gap-2">
-            {["JPG", "PNG", "WEBP", "AVIF", "HEIC"].map((label) => (
-              <span
-                key={label}
-                className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-foreground"
-              >
-                {label}
-              </span>
-            ))}
-          </div>
         </div>
-      </div>
 
-      <p
-        className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground"
-        role="note"
-      >
-        Tras publicar optimizamos tus fotos para que el anuncio cargue rápido y
-        se vea nítido en cualquier pantalla. Pueden tardar hasta 5 minutos en
-        mostrarse; el anuncio ya estará activo y merecerá la pena la espera.
-      </p>
+        <Button
+          type="button"
+          variant="default"
+          className="mt-4 h-12 w-full gap-2 rounded-2xl"
+          // El contenedor ya abre el selector: sin esto se abriría dos veces.
+          onKeyDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            file_input_ref.current?.click();
+          }}
+        >
+          <Camera className="h-5 w-5" aria-hidden />
+          Tomar foto o subir archivo
+        </Button>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {["JPG", "PNG", "WEBP", "AVIF", "HEIC"].map((label) => (
+          <span
+            key={label}
+            className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-foreground"
+          >
+            {label}
+          </span>
+        ))}
+      </div>
+    
 
       {committed_sorted.length > 1 ? (
         <p className="-mb-3 text-sm text-muted-foreground">
@@ -1333,16 +1347,6 @@ export const ImagesForm = ({
           Usa el asa de cada imagen para arrastrarla y cambiar el orden.
         </p>
       ) : null}
-
-      <Button
-        type="button"
-        variant="default"
-        className="w-full gap-2"
-        onClick={() => file_input_ref.current?.click()}
-      >
-        <Camera className="h-5 w-5" aria-hidden />
-        Tomar foto o subir archivo
-      </Button>
     </div>
   );
 };
