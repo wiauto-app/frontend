@@ -185,7 +185,7 @@ export const QuickVehicleIntroWizard = ({
         vehicleId={vehicleId}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 mb-16 lg:mb-0">
         <Button
           type="submit"
           size="lg"
