@@ -16,6 +16,7 @@ interface VehicleContactDialogsState {
   phone: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    vehicleId: string;
     phoneCode: string;
     phone: string;
   };
@@ -111,6 +112,7 @@ export const useVehicleContactDialogs = ({
       phone: {
         open: phoneDialogOpen,
         onOpenChange: setPhoneDialogOpen,
+        vehicleId,
         phoneCode,
         phone,
       },

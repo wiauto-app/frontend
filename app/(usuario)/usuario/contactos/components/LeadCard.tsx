@@ -29,6 +29,7 @@ interface LeadCardProps {
 const LEAD_TYPE_LABELS: Record<LeadType, string> = {
   contact: "Contacto",
   call_me: "Llámame",
+  call: "Te ha llamado",
   financing: "Financiación",
 };
 

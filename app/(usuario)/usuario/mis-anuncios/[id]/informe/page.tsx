@@ -16,7 +16,7 @@ export default async function VehicleReportPage({ params }: VehicleReportPagePro
   const { ok, status, data } = await getVehicleReportData(id);
 
   if (status === 401) {
-    redirect(`/iniciar-sesion?redirect=/mis-anuncios/${id}/informe`);
+    redirect(`/iniciar-sesion?redirect=/usuario/mis-anuncios/${id}/informe`);
   }
 
   if (!ok || !data) {

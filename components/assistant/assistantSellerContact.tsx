@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { VehicleDetailPhoneDialog } from "@/app/(public)/vehiculo/[id]/components/VehicleDetailPhoneDialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -75,13 +76,11 @@ const buildWhatsAppHref = (
   return channel.href;
 };
 
-const buildPhoneHref = (channel: SellerContactChannel): string | undefined => {
-  if (channel.href?.startsWith("tel:")) {
-    return channel.href;
-  }
-
-  const digits = channel.value.replace(/[^\d+]/g, "");
-  return digits ? `tel:${digits}` : channel.href;
+const getChannelPhone = (channel: SellerContactChannel): string => {
+  const source = channel.href?.startsWith("tel:")
+    ? channel.href
+    : channel.value;
+  return source.replace(/[^\d+]/g, "");
 };
 
 const buildEmailHref = (
@@ -106,6 +105,7 @@ export const AssistantSellerContact = ({
   output,
 }: AssistantSellerContactProps) => {
   const router = useRouter();
+  const [isPhoneDialogOpen, setIsPhoneDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isOpeningChat, setIsOpeningChat] = useState(false);
   const [selectedQuestionIndexes, setSelectedQuestionIndexes] = useState<
@@ -119,6 +119,10 @@ export const AssistantSellerContact = ({
   );
 
   const summary = output.vehicle_summary;
+  const sellerPhone = output.channels
+    .filter((channel) => channel.type === "phone")
+    .map(getChannelPhone)
+    .find(Boolean);
   const refLabel =
     typeof summary.ref === "number" ? `Ref. ${summary.ref}` : null;
   const summaryLine = [
@@ -288,22 +292,22 @@ export const AssistantSellerContact = ({
           }
 
           if (channel.type === "phone") {
-            const href = buildPhoneHref(channel);
-
-            if (!href) {
+            if (!getChannelPhone(channel)) {
               return null;
             }
 
             return (
-              <a
+              <Button
                 key={key}
-                href={href}
+                type="button"
+                variant="outline"
                 aria-label={channel.label || "Llamar al vendedor"}
-                className={cn(buttonVariants({ variant: "outline" }), "gap-1.5")}
+                className="gap-1.5"
+                onClick={() => setIsPhoneDialogOpen(true)}
               >
                 <Phone className="size-4" aria-hidden />
                 {channel.label || "Llamar"}
-              </a>
+              </Button>
             );
           }
 
@@ -352,6 +356,16 @@ export const AssistantSellerContact = ({
           return null;
         })}
       </div>
+
+      {sellerPhone ? (
+        <VehicleDetailPhoneDialog
+          open={isPhoneDialogOpen}
+          onOpenChange={setIsPhoneDialogOpen}
+          vehicleId={summary.id}
+          phoneCode=""
+          phone={sellerPhone}
+        />
+      ) : null}
     </div>
   );
 };

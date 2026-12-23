@@ -1,5 +1,6 @@
-import { apiGet, apiPost, type ApiResponse } from "@/lib/api";
+import { apiGet, apiPost, fetchWithAuth, type ApiResponse } from "@/lib/api";
 import type {
+  CreateCallLeadPayload,
   CreateCallMePayload,
   CreateFinancingLeadPayload,
   CreateLeadPayload,
@@ -46,6 +47,21 @@ export const leadService = {
       `/v1/vehicles/${vehicleId}/leads/call-me`,
       payload,
     ),
+
+  /**
+   * Se envía mientras se abre el marcador: `keepalive` permite que termine
+   * aunque la página pierda el foco, y no debe refrescar ni cerrar la sesión.
+   */
+  createCall: (
+    vehicleId: string,
+    payload: CreateCallLeadPayload,
+  ): Promise<ApiResponse<CreateLeadResponse>> =>
+    fetchWithAuth<CreateLeadResponse>(`/v1/vehicles/${vehicleId}/leads/call`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+      keepalive: true,
+      skipAuthRefresh: true,
+    }),
 };
 
 export type { LeadListItem };

@@ -1,7 +1,7 @@
 import type { LeadFinancingSnapshot } from "@/interfaces/financing.interface";
 import type { LeadScoreSignal, LeadTier } from "@/lib/leads/lead-scoring-ui";
 
-export type LeadType = "contact" | "call_me" | "financing";
+export type LeadType = "contact" | "call_me" | "call" | "financing";
 export type LeadSort = "asc" | "desc";
 export type LeadSortDirection = LeadSort;
 export type LeadListSortBy = "date" | "score";
@@ -87,6 +87,17 @@ export interface CreateCallMePayload {
   phone_code: string;
   callback_scheduled_at: string;
   accepted_terms: boolean;
+  /** Campo trampa antispam; solo se envía si viene relleno. */
+  hp_website?: string;
+}
+
+/** Datos que deja el comprador antes de llamar al vendedor. */
+export interface CreateCallLeadPayload {
+  email: string;
+  name?: string;
+  phone?: string;
+  phone_code?: string;
+  accepted_terms: true;
   /** Campo trampa antispam; solo se envía si viene relleno. */
   hp_website?: string;
 }

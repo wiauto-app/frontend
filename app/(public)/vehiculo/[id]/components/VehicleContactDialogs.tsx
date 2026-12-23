@@ -7,6 +7,7 @@ interface VehicleContactDialogsProps {
   phone: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    vehicleId: string;
     phoneCode: string;
     phone: string;
   };
@@ -26,6 +27,7 @@ export const VehicleContactDialogs = ({
     <VehicleDetailPhoneDialog
       open={phone.open}
       onOpenChange={phone.onOpenChange}
+      vehicleId={phone.vehicleId}
       phoneCode={phone.phoneCode}
       phone={phone.phone}
     />

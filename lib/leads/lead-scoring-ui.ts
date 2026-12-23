@@ -7,6 +7,7 @@ export const LEAD_TIER = {
 export type LeadTier = (typeof LEAD_TIER)[keyof typeof LEAD_TIER];
 
 export const LEAD_SCORE_SIGNAL = {
+  CALLED: "called",
   CALL_REQUESTED: "call_requested",
   APPOINTMENT: "appointment",
   FINANCING: "financing",
@@ -55,6 +56,7 @@ export const LEAD_TIER_UI: Record<LeadTier, LeadTierUiMeta> = {
 };
 
 export const LEAD_SCORE_SIGNAL_LABELS: Record<LeadScoreSignal, string> = {
+  called: "Ha llamado",
   call_requested: "Pidió cita",
   appointment: "Pidió cita",
   financing: "Preguntó por financiación",
